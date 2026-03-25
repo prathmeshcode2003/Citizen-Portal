@@ -22,7 +22,10 @@ import {
   Droplets,
 } from "lucide-react";
 import { toast } from "sonner";
-import { searchConsumer } from "@/services/waterConsumerService";
+import { 
+  refreshConnectionsAction, 
+  submitGrievanceAction 
+} from "@/app/[locale]/water-tax/actions";
 
 interface NewGrievanceFormProps {
   open: boolean;
@@ -57,10 +60,10 @@ export function NewGrievanceForm({
           throw new Error('Mobile number not found in session.');
         }
 
-        const data = await searchConsumer({ query: mobileNo });
+        const result = await refreshConnectionsAction();
 
-        if (data.items && Array.isArray(data.items)) {
-          setAvailableConnections(data.items);
+        if (result.success && result.data) {
+          setAvailableConnections(result.data);
         } else {
           setAvailableConnections([]);
         }
@@ -146,9 +149,8 @@ export function NewGrievanceForm({
     setIsSubmitting(true);
 
     try {
-      // Call the real-time tracking service
-      const { submitGrievance } = await import('@/services/trackingService');
-      const response = await submitGrievance({
+      // Call the server action instead of client-side service
+      const response = await submitGrievanceAction({
         selectedConnectionId,
         selectedConsumer,
         applicationType,

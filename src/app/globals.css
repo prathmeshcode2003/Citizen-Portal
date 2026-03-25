@@ -25,3 +25,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, var(--font-devanagari), sans-serif;
 }
+
+@keyframes pendulum {
+  0% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+  100% { transform: rotate(-10deg); }
+}
+
+.animate-pendulum {
+  animation: pendulum 3s ease-in-out infinite;
+  transform-origin: top center;
+}

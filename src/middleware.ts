@@ -1,67 +1,45 @@
-/**
- * Next.js Middleware for i18n routing
- * Handles locale detection and URL-based language routing
- */
-
-
+import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { locales, defaultLocale } from './i18n/config';
-import { NextRequest, NextResponse } from 'next/server';
 
-
-
+// Create the next-intl middleware
+const intlMiddleware = createMiddleware({
+  locales,
+  defaultLocale,
+  localePrefix: 'always',
+  localeDetection: false,
+});
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  
+  // 1. Handle i18n routing first
+  const response = intlMiddleware(request);
 
-  // i18n handling
-  const intlResponse = createMiddleware({
-    locales,
-    defaultLocale,
-    localePrefix: 'always',
-    localeDetection: false,
-  })(request);
+  // 2. Custom Auth Protection Logic
+  const sessionId = request.cookies.get('session_id')?.value || request.cookies.get('wt_citizen_session_id')?.value;
+  
+  // Extract locale from path for redirects
+  const locale = locales.find(l => pathname.startsWith(`/${l}/`)) || defaultLocale;
+  const pathWithoutLocale = pathname.replace(new RegExp(`^/(${locales.join('|')})`), '') || '/';
 
-  // Session protection for protected routes
-  const url = request.nextUrl;
-  const path = url.pathname;
-  const localeMatch = locales.find(l => path.startsWith(`/${l}/water-tax/citizen`));
-  if (localeMatch) {
-    // Only protect dashboard and post-login screens
-    const protectedPaths = [
-      `/` + localeMatch + `/water-tax/citizen/dashboard`,
-      `/` + localeMatch + `/water-tax/citizen/passbook`,
-      `/` + localeMatch + `/water-tax/citizen/meter-reading`,
-      `/` + localeMatch + `/water-tax/citizen/new-grievance`,
-      `/` + localeMatch + `/water-tax/citizen/bill-calculator`,
-    ];
-    if (protectedPaths.some(p => path.startsWith(p))) {
-      const sessionId = request.cookies.get('wt_citizen_session_id')?.value;
-      // If no session cookie, redirect to login
-      if (!sessionId) {
-        return NextResponse.redirect(new URL(`/${localeMatch}/water-tax/citizen?view=login`, request.url));
-      }
-      // Check if session is valid (in-memory check via API route)
-      // This fetch will return 200 if session is valid, 401 if not
-      try {
-        const apiUrl = new URL(`/api/water-tax/session/validate`, request.url);
-        apiUrl.searchParams.set('sid', sessionId);
-        const resp = await fetch(apiUrl.toString(), { headers: { cookie: request.headers.get('cookie') || '' } });
-        if (resp.status !== 200) {
-          return NextResponse.redirect(new URL(`/${localeMatch}/water-tax/citizen?view=login`, request.url));
-        }
-      } catch {
-        return NextResponse.redirect(new URL(`/${localeMatch}/water-tax/citizen?view=login`, request.url));
-      }
+  // Protect Dashboard for both modules
+  const isDashboardPath = pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/water-tax/citizen/dashboard');
+  const isWaterTaxProtected = pathWithoutLocale.startsWith('/water-tax/citizen') && 
+                                !pathWithoutLocale.endsWith('/water-tax/citizen'); // Assuming parent is login
+
+  if ((isDashboardPath || isWaterTaxProtected) && !sessionId) {
+    // Redirect to respective login if no session
+    if (pathWithoutLocale.startsWith('/water-tax/citizen')) {
+      return NextResponse.redirect(new URL(`/${locale}/water-tax/citizen?view=login`, request.url));
     }
+    return NextResponse.redirect(new URL(`/${locale}/login`, request.url));
   }
-  return intlResponse;
+
+  return response;
 }
-
-
-// No default export, use named middleware above
 
 export const config = {
   // Match all paths except API routes, Next.js internals, and static files
   matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 };
-

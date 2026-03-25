@@ -1,10 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'bordered' | 'elevated';
-  padding?: 'none' | 'sm' | 'md' | 'lg';
-}
+import { CardProps } from '@/types/common.types';
 
 /**
  * Card component for containing content
@@ -39,15 +36,16 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
 
 Card.displayName = 'Card';
 
-export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ children, className, ...props }, ref) => {
-    return (
-      <div ref={ref} className={cn('mb-4', className)} {...props}>
-        {children}
-      </div>
-    );
-  }
-);
+export const CardHeader = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ children, className, ...props }, ref) => {
+  return (
+    <div ref={ref} className={cn('mb-4', className)} {...props}>
+      {children}
+    </div>
+  );
+});
 
 CardHeader.displayName = 'CardHeader';
 
@@ -64,14 +62,15 @@ export const CardTitle = React.forwardRef<
 
 CardTitle.displayName = 'CardTitle';
 
-export const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ children, className, ...props }, ref) => {
-    return (
-      <div ref={ref} className={cn('', className)} {...props}>
-        {children}
-      </div>
-    );
-  }
-);
+export const CardContent = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ children, className, ...props }, ref) => {
+  return (
+    <div ref={ref} className={cn('', className)} {...props}>
+      {children}
+    </div>
+  );
+});
 
 CardContent.displayName = 'CardContent';

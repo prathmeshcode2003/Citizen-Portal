@@ -43,25 +43,33 @@ export interface SelectOption {
   value: string | number;
   disabled?: boolean;
 }
-export interface CheckboxProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
-    checked?: boolean;
-    defaultChecked?: boolean;
-    onCheckedChange?: (checked: boolean) => void;
-    onChange?: (checked: boolean) => void;
-    disabled?: boolean;
-    name?: string;
-    value?: string;
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success' | 'save' | 'cancel' | 'add' | 'upload' | 'import' | 'export';
+  size?: 'sm' | 'md' | 'lg';
+  isLoading?: boolean;
+  fullWidth?: boolean;
+  icon?: React.ElementType;
 }
 
-export interface RadioGroupProps extends React.HTMLAttributes<HTMLDivElement> {
-    value?: string;
-    defaultValue?: string;
-    onValueChange?: (value: string) => void;
-    disabled?: boolean;
-    name?: string;
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: 'default' | 'bordered' | 'elevated';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
 }
 
-export interface RadioGroupItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    value: string;
-    disabled?: boolean;
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  error?: string;
+  helperText?: string;
+  fullWidth?: boolean;
+  startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
+}
+
+export interface TableProps<T extends Record<string, unknown> = Record<string, unknown>> {
+  data: T[];
+  columns: TableColumn<T>[];
+  className?: string;
+  isLoading?: boolean;
+  emptyMessage?: string;
 }

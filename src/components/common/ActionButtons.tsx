@@ -10,47 +10,19 @@ import {
   Share,
   Save,
   X,
-  ChevronsLeft,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsRight,
 } from "lucide-react";
-import { Button, type ButtonProps } from "./ActionButton";
-import { cn } from "@/lib/utils/cn";
+import { Button } from "./Button";
+import { ButtonProps } from "@/types/common.types";
 
 /* ----------------------------------------------------------
-   SHARED PROPS
+   SPECIFIC ACTION BUTTONS - COMPOSED FROM GENERIC BUTTON
 ---------------------------------------------------------- */
 
-export type LabeledActionButtonProps = Omit<
-  ButtonProps,
-  "icon" | "variant"
-> & {
+type ActionButtonProps = Omit<ButtonProps, "icon" | "variant"> & {
   label?: string;
 };
 
-export type IconOnlyButtonProps = Omit<
-  ButtonProps,
-  "children" | "icon"
-> & {
-  icon: React.ElementType;
-  variant?: "primary" | "danger";
-};
-
-export type PageNumberButtonProps = {
-  page: number;
-  active?: boolean;
-  onClick?: () => void;
-};
-
-/* ----------------------------------------------------------
-   LABELED ACTION BUTTONS
----------------------------------------------------------- */
-
-export function AddButton({
-  label = "Add",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function AddButton({ label = "Add", ...props }: ActionButtonProps) {
   return (
     <Button variant="primary" icon={Plus} {...props}>
       {label}
@@ -58,10 +30,19 @@ export function AddButton({
   );
 }
 
-export function SaveButton({
-  label = "Save",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function EditButton({ ...props }: Omit<ButtonProps, "icon" | "variant">) {
+  return (
+    <Button variant="ghost" icon={Pencil} size="sm" {...props} />
+  );
+}
+
+export function DeleteButton({ ...props }: Omit<ButtonProps, "icon" | "variant">) {
+  return (
+    <Button variant="ghost" icon={Trash2} size="sm" {...props} />
+  );
+}
+
+export function SaveButton({ label = "Save", ...props }: ActionButtonProps) {
   return (
     <Button variant="success" icon={Save} {...props}>
       {label}
@@ -69,10 +50,7 @@ export function SaveButton({
   );
 }
 
-export function CancelButton({
-  label = "Cancel",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function CancelButton({ label = "Cancel", ...props }: ActionButtonProps) {
   return (
     <Button variant="secondary" icon={X} {...props}>
       {label}
@@ -80,10 +58,7 @@ export function CancelButton({
   );
 }
 
-export function UploadButton({
-  label = "Upload",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function UploadButton({ label = "Upload", ...props }: ActionButtonProps) {
   return (
     <Button variant="primary" icon={Upload} {...props}>
       {label}
@@ -91,10 +66,7 @@ export function UploadButton({
   );
 }
 
-export function ExportButton({
-  label = "Export",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function ExportButton({ label = "Export", ...props }: ActionButtonProps) {
   return (
     <Button variant="secondary" icon={Share} {...props}>
       {label}
@@ -102,10 +74,7 @@ export function ExportButton({
   );
 }
 
-export function ImportButton({
-  label = "Import",
-  ...props
-}: LabeledActionButtonProps): React.ReactElement {
+export function ImportButton({ label = "Import", ...props }: ActionButtonProps) {
   return (
     <Button variant="secondary" icon={Download} {...props}>
       {label}
@@ -114,107 +83,20 @@ export function ImportButton({
 }
 
 /* ----------------------------------------------------------
-   ICON-ONLY CRUD BUTTONS
+   ICON-ONLY BUTTONS WITH FANCY GRADIENTS
 ---------------------------------------------------------- */
 
-export function EditButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="edit"
-      icon={Pencil}
-      size="sm"
-      aria-label={ariaLabel ?? "Edit"}
-      {...props}
-    />
-  );
+interface IconButtonProps extends Omit<ButtonProps, "children" | "icon"> {
+  icon: React.ElementType;
+  variant?: "primary" | "danger";
 }
 
-export function DeleteButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="delete"
-      icon={Trash2}
-      size="sm"
-      aria-label={ariaLabel ?? "Delete"}
-      {...props}
-    />
-  );
-}
-
-/* ----------------------------------------------------------
-   PAGINATION BUTTONS
----------------------------------------------------------- */
-
-export function FirstPageButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="secondary"
-      icon={ChevronsLeft}
-      size="sm"
-      aria-label={ariaLabel ?? "Go to first page"}
-      {...props}
-    />
-  );
-}
-
-export function PrevPageButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="secondary"
-      icon={ChevronLeft}
-      size="sm"
-      aria-label={ariaLabel ?? "Go to previous page"}
-      {...props}
-    />
-  );
-}
-
-export function NextPageButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="secondary"
-      icon={ChevronRight}
-      size="sm"
-      aria-label={ariaLabel ?? "Go to next page"}
-      {...props}
-    />
-  );
-}
-
-export function LastPageButton(
-  { ["aria-label"]: ariaLabel, ...props }: Omit<ButtonProps, "icon" | "variant">
-): React.ReactElement {
-  return (
-    <Button
-      variant="secondary"
-      icon={ChevronsRight}
-      size="sm"
-      aria-label={ariaLabel ?? "Go to last page"}
-      {...props}
-    />
-  );
-}
-
-/* ----------------------------------------------------------
-   ICON-ONLY FANCY BUTTON
----------------------------------------------------------- */
-
-export  function IconButton({
+export function IconButton({
   icon: Icon,
   variant = "primary",
   className = "",
   ...props
-}: IconOnlyButtonProps): React.ReactElement {
+}: IconButtonProps) {
   const gradientClass =
     variant === "danger"
       ? "bg-gradient-to-br from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 hover:shadow-red-300/50"
@@ -222,41 +104,33 @@ export  function IconButton({
 
   return (
     <button
-      className={cn(
-        "group relative h-8 w-8 rounded-lg inline-flex items-center justify-center text-white overflow-hidden transition-all duration-300 shadow-md hover:shadow-xl disabled:opacity-50",
-        gradientClass,
-        className
-      )}
+      className={`
+        group relative h-8 w-8 rounded-lg
+        inline-flex items-center justify-center
+        text-white overflow-hidden
+        transition-all duration-300
+        shadow-md hover:shadow-xl
+        disabled:opacity-50 disabled:cursor-not-allowed
+        focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-300
+        ${gradientClass}
+        ${className}
+      `}
       {...props}
     >
-      <Icon className="w-4 h-4 transition-transform group-hover:rotate-12" />
+      {/* Shine effect */}
+      <div
+        className="
+          absolute inset-0
+          bg-gradient-to-r from-white/0 via-white/30 to-white/0
+          translate-x-[-100%]
+          group-hover:translate-x-[100%]
+          transition-transform duration-500
+        "
+      />
+      <Icon
+        className="w-4 h-4 relative z-10 group-hover:rotate-12 transition-transform duration-300 drop-shadow-lg"
+        strokeWidth={2}
+      />
     </button>
-  );
-}
-
-/* ----------------------------------------------------------
-   PAGE NUMBER BUTTON
----------------------------------------------------------- */
-
-export function PageNumberButton({
-  page,
-  active = false,
-  onClick,
-}: PageNumberButtonProps): React.ReactElement {
-  return (
-    <Button
-      size="sm"
-      onClick={onClick}
-      variant={active ? "primary" : "secondary"}
-      className={cn(
-        "min-w-[36px] px-3 text-sm font-medium",
-        active
-          ? "bg-[#2563EB] text-white border border-[#2563EB]"
-          : "bg-white border border-[#DCEAFF] text-[#1E3A8A] hover:bg-gray-50"
-       )}
-      aria-label={`Go to page ${page}`}
-    >
-      {page}
-    </Button>
   );
 }

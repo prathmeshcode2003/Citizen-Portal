@@ -1,116 +1,32 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
-import { CheckboxProps } from '@/types/common.types';
+import * as React from "react";
+import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
+import { CheckIcon } from "lucide-react";
 
-// internal state type for aria/data-state values
-export type CheckboxState = 'checked' | 'unchecked';
+import { cn } from "@/lib/utils/cn";
 
-const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
-    (
-        {
-            className,
-            checked: controlledChecked,
-            defaultChecked = false,
-            onCheckedChange,
-            onChange, // ✅ add support for onChange too
-            disabled = false,
-            name,
-            value,
-            onClick,
-            onKeyDown,
-            ...restProps
-        },
-        ref
-    ): React.ReactElement => {
-        /* ---- state --------------------------------------------------- */
-        const isControlled: boolean = controlledChecked !== undefined;
-        const [internalChecked, setInternalChecked] = React.useState<boolean>(defaultChecked);
-        // derive the checked state from either the controlled prop or internal state.
-        // use nullish coalescing so that `false` remains a valid value while avoiding
-        // non-null assertions that weaken type safety.
-        const isChecked: boolean = (isControlled ? controlledChecked : internalChecked) ?? false;
-        const dataState: CheckboxState = isChecked ? 'checked' : 'unchecked';
-
-        /* ---- handlers ------------------------------------------------ */
-        const toggle = React.useCallback((): void => {
-            if (disabled) return;
-            const next = !isChecked;
-
-            if (!isControlled) {
-                setInternalChecked(next);
-            }
-
-            onCheckedChange?.(next);
-            onChange?.(next); // ✅ support both
-        }, [disabled, isChecked, isControlled, onCheckedChange, onChange]);
-
-        const handleClick = React.useCallback(
-            (e: React.MouseEvent<HTMLButtonElement>): void => {
-                onClick?.(e);
-                if (!e.defaultPrevented) toggle();
-            },
-            [onClick, toggle]
-        );
-
-        const handleKeyDown = React.useCallback(
-            (e: React.KeyboardEvent<HTMLButtonElement>): void => {
-                onKeyDown?.(e);
-                if (!e.defaultPrevented && e.key === ' ') {
-                    e.preventDefault();
-                    toggle();
-                }
-                // ARIA checkbox spec: only Space toggles, prevent Enter from
-                // triggering the native <button> click which would also toggle.
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                }
-            },
-            [onKeyDown, toggle]
-        );
-
-        /* ---- render -------------------------------------------------- */
-        return (
-            <>
-                <input
-                    type="checkbox"
-                    name={name}
-                    value={value}
-                    checked={isChecked}
-                    readOnly
-                    disabled={disabled}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="sr-only"
-                />
-                <button
-                    ref={ref}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isChecked}
-                    data-state={dataState}
-                    disabled={disabled}
-                    className={cn(
-                        'peer inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary shadow',
-                        'transition-colors duration-150 ease-in-out',
-                        'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                        'disabled:cursor-not-allowed disabled:opacity-50',
-                        isChecked && 'bg-primary text-primary-foreground',
-                        className
-                    )}
-                    onClick={handleClick}
-                    onKeyDown={handleKeyDown}
-                    {...restProps}
-                >
-                    {isChecked && <Check className="h-3.5 w-3.5" />}
-                </button>
-            </>
-        );
-    }
-);
-
-Checkbox.displayName = 'Checkbox';
+function Checkbox({
+  className,
+  ...props
+}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+  return (
+    <CheckboxPrimitive.Root
+      data-slot="checkbox"
+      className={cn(
+        "peer border bg-input-background dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="flex items-center justify-center text-current transition-none"
+      >
+        <CheckIcon className="size-3.5" />
+      </CheckboxPrimitive.Indicator>
+    </CheckboxPrimitive.Root>
+  );
+}
 
 export { Checkbox };

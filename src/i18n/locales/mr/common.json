@@ -11,7 +11,8 @@
     "remove": "काढा",
     "confirm": "पुष्टी करा",
     "back": "मागे",
-    "next": "पुढे"
+    "next": "पुढे",
+    "clear": "साफ करा"
   },
   "actions": {
     "loading": "लोड होत आहे...",
@@ -19,7 +20,14 @@
     "deleting": "हटवत आहे...",
     "adding": "जोडत आहे...",
     "updating": "अपडेट होत आहे...",
-    "processing": "प्रक्रिया सुरू आहे..."
+    "processing": "प्रक्रिया सुरू आहे...",
+    "logout": "बाहेर पडा",
+    "cancel": "रद्द करा",
+    "save": "जतन करा",
+    "update": "अपडेट करा",
+    "submit": "सबमिट करा",
+    "pleaseWait": "कृपया थांबा..."
+
   },
   "validation": {
     "required": "हे फील्ड आवश्यक आहे",
@@ -50,7 +58,63 @@
     "noData": "डेटा उपलब्ध नाही",
     "success": "कार्य यशस्वी",
     "confirmDelete": "तुम्हाला खात्री आहे की तुम्ही हटवू इच्छिता?",
-    "unsavedChanges": "तुमच्याकडे न जतन केलेले बदल आहेत"
+    "unsavedChanges": "तुमच्याकडे न जतन केलेले बदल आहेत",
+    "loadingData": "डेटा लोड करत आहे...",
+    "fetchError": "डेटा आणण्यात त्रुटी",
+    "updateSuccess": "यशस्वीपणे अपडेट केले",
+    "createSuccess": "यशस्वीपणे तयार केले",
+    "deleteSuccess": "यशस्वीपणे हटवले",
+    "pleaseWait": "कृपया थांबा...",
+    "noRecordsFound": "कोणतेही रेकॉर्ड सापडले नाहीत",
+    "actionCompleted": "क्रिया यशस्वीपणे पूर्ण झाली",
+    "recordsFound": "रेकॉर्ड सापडले"
+  },
+  "confirm": {
+    "delete": {
+      "title": "हटवण्याची पुष्टी करा",
+      "description": "तुम्हाला खात्री आहे की तुम्ही हा आयटम हटवू इच्छिता? ही क्रिया पूर्ववत करता येणार नाही।",
+      "confirm": "हटवा"
+    },
+    "add": {
+      "title": "जोडण्याची पुष्टी करा",
+      "description": "तुम्हाला खात्री आहे की तुम्ही हा आयटम जोडू इच्छिता?",
+      "confirm": "जोडा"
+    },
+    "update": {
+      "title": "अपडेटची पुष्टी करा",
+      "description": "तुम्हाला खात्री आहे की तुम्ही हा आयटम अपडेट करू इच्छिता?",
+      "confirm": "अपडेट करा"
+    },
+    "info": {
+      "title": "माहिती",
+      "description": "कृपया पुढे जाण्यासाठी पुष्टी करा।",
+      "confirm": "पुढे जा"
+    },
+    "warning": {
+      "title": "चेतावणी",
+      "description": "तुम्हाला खात्री आहे की तुम्ही पुढे जाऊ इच्छिता?",
+      "confirm": "पुढे जा"
+    },
+    "cancel": "रद्द करा"
+  },
+  "table": {
+    "show": "दाखवा",
+    "entries": "नोंदी",
+    "showing": "दाखवत आहे",
+    "to": "ते",
+    "of": "पैकी",
+    "columns": {
+      "status": "स्थिती",
+      "actions": "कृती"
+    },
+     "noData": "डेटा उपलब्ध नाही",
+    "noRecordsFound": "कोणतेही रेकॉर्ड सापडले नाहीत",
+    "showingEntries": "{start} ते {end} पर्यंत {total} नोंदी दर्शवित आहे",
+    "page": "पृष्ठ {current} चे {total}",
+    "firstPage": "पहिले पृष्ठ",
+    "lastPage": "शेवटचे पृष्ठ",
+    "previousPage": "मागील पृष्ठ",
+    "nextPage": "पुढील पृष्ठ"
   },
   "language": {
     "select": "भाषा निवडा",
@@ -70,7 +134,81 @@
     "contact": "संपर्क करा"
   },
   "app": {
-    "title": "अॅप",
+    "title": "अ‍ॅप",
+    "noServicesAvailable": "कोणत्याही सेवा उपलब्ध नाहीत",
+    "departmentName": "मालमत्ता कर विभाग",
+    "assessmentSystem": "मालमत्ता कर आकारणी आणि व्यवस्थापन प्रणाली"
+  },
+  "menu": {
+    "analytics": "डेटा विश्लेषण",
+    "searchProperty": "मालमत्ता शोध",
+    "dashboard": "पी.टी.आय.एस.",
+    "assessmentProcess": "करनिर्धारण प्रक्रिया",
+    "dataCenter": "डेटा सेंटर",
+    "ulbApproval": "यूएलबी मान्यता",
+    "hearingApplication": "सुनावणी अर्ज",
+    "autoAppeal": "ऑटो अपील",
+    "hearingApproval": "सुनावणी मंजुरी",
+    "reportEngine": "अहवाल इंजिन",
+    "utility": "उपयोगिता",
+    "lockProperty": "मालमत्ता लॉक करा",
+    "addTaxes": "कर जोडा",
+    "autoWardEntry": "ऑटो प्रभाग नोंद",
+    "updateCommonDetails": "सामान्य तपशील अपडेट करा",
+    "deleteProperty": "मालमत्ता हटवा",
+    "qrGeneration": "क्यूआर जनरेशन",
+    "dataImport": "डेटा आयात",
+    "services": "सेवा",
+    "payPropertyTax": "मालमत्ता कर भरा",
+    "payWaterTax": "पाणी पट्टी भरा",
+    "payTradeLicense": "व्यवसाय परवाना शुल्क भरा",
+    "rts": "आरटीएस",
+    "rti": "आरअी आय",
+    "igr": "आयजीआर",
+    "aapleSarkar": "आपले सरकार",
+    "gis": "जी.आय.एस.",
+    "master": "मास्टर",
+    "userManagement": "वापरकर्ता व्यवस्थापन",
     "noServicesAvailable": "कोणत्याही सेवा उपलब्ध नाहीत"
+  },
+  "multiSelect": {
+    "selectAll": "सर्व निवडा",
+    "allSelected": "सर्व निवडले",
+    "selectedCount": "{count} निवडले",
+    "placeholder": "पर्याय निवडा...",
+    "clearAll": "सर्व काढा",
+    "noOptions": "कोणतेही पर्याय सापडले नाहीत",
+    "noOptionsAvailable": "कोणतेही पर्याय उपलब्ध नाहीत",
+    "search": "शोधा..."
+  },
+  "Grid": {
+    "action": "कृती",
+    "currencySymbol": "₹",
+    "deleteRow": "पंक्ती काढा"
+  },
+  "delete": {
+    "title": "हटाएं",
+    "description": "क्या आप वाकई हटाना चाहते हैं?",
+    "confirm": "पुष्टि करें"
+  },
+  "add": {
+    "title": "जोड़ें",
+    "description": "नई प्रविष्टि जोड़ें",
+    "confirm": "पुष्टि करें"
+  },
+  "update": {
+    "title": "अपडेट करें",
+    "description": "जानकारी अपडेट करें",
+    "confirm": "पुष्टि करें"
+  },
+  "info": {
+    "title": "जानकारी",
+    "description": "यह एक सूचना संदेश है।",
+    "confirm": "ठीक है"
+  },
+  "warning": {
+    "title": "चेतावनी",
+    "description": "यह एक चेतावनी संदेश है।",
+    "confirm": "समझ गया"
   }
 }

@@ -5,6 +5,7 @@ import { appConfig } from '@/config/app.config';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { locales } from '@/i18n/config';
+import Providers from './Providers';
 
 const inter = Inter({ subsets: ['latin'] });
 const notoSansDevanagari = Noto_Sans_Devanagari({
@@ -29,7 +30,7 @@ interface RootLayoutProps {
 
 export default async function RootLayout({ children, params }: Readonly<RootLayoutProps>) {
   const { locale } = await params;
-  
+
   // Important: Pass locale to getMessages to ensure correct translations are loaded
   const messages = await getMessages({ locale });
 
@@ -37,7 +38,9 @@ export default async function RootLayout({ children, params }: Readonly<RootLayo
     <html lang={locale}>
       <body className={`${inter.className} ${notoSansDevanagari.variable}`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <Providers>
           {children}
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Building } from 'lucide-react';
-import { Select } from '@/components/common/select';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/common/select';
 import { Card } from '@/components/common/Card';
 
 interface Property {
@@ -35,15 +35,20 @@ export function PropertySelector({
                 </div>
                 <div className="flex-1 min-w-0">
                     <Select 
-                        label="Select Property"
                         value={currentProperty} 
-                        onChange={onPropertyChange}
-                        options={properties.map(p => ({
-                            label: `${p.propertyNumber}${p.address ? ` - ${p.address}` : ""}`,
-                            value: p.propertyNumber
-                        }))}
-                        className="bg-white/80 border-blue-100"
-                    />
+                        onValueChange={onPropertyChange}
+                    >
+                        <SelectTrigger className="h-10 text-xs bg-white/80 border-blue-100">
+                           <SelectValue placeholder="Select Property" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white z-[100]">
+                            {properties.map((p, idx) => (
+                                <SelectItem key={`${p.propertyNumber}-${idx}`} value={p.propertyNumber}>
+                                    {p.propertyNumber} {p.address ? `- ${p.address}` : ""}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
         </Card>

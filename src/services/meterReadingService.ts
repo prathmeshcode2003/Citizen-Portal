@@ -1,18 +1,6 @@
-/**
- * Meter Reading Service
- * 
- * This service handles all API interactions related to meter readings.
- * It uses the ConsumerMeterReading API endpoints to manage meter reading data.
- * 
- * Available Functions:
- * - fetchConsumerMeterReadings: Get all meter readings for a consumer
- * - fetchMeterReadingById: Get specific meter reading by ID
- * - createMeterReading: Submit new meter reading
- * - updateMeterReading: Update existing meter reading  
- * - deleteMeterReading: Delete meter reading
- */
+import { appConfig } from '@/config/app.config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5268';
+const API_BASE_URL = appConfig.api.baseUrl.replace(/\/$/, '');
 
 export interface MeterReading {
   meterReadingID: number;
@@ -70,7 +58,7 @@ export interface UpdateMeterReadingRequest {
 export async function fetchConsumerMeterReadings(consumerID: number): Promise<MeterReading[]> {
   // Add cache-busting timestamp to prevent stale data
   const timestamp = new Date().getTime();
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading?consumerID=${consumerID}&_t=${timestamp}`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading?consumerID=${consumerID}&_t=${timestamp}`;
   
   console.log('🔍 Fetching readings from URL:', url);
   
@@ -128,7 +116,7 @@ export async function fetchConsumerMeterReadings(consumerID: number): Promise<Me
  * Fetch all meter readings (without filtering)
  */
 export async function fetchAllMeterReadings(): Promise<MeterReading[]> {
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading`;
   
   const response = await fetch(url, {
     method: 'GET',
@@ -149,7 +137,7 @@ export async function fetchAllMeterReadings(): Promise<MeterReading[]> {
  * Fetch specific meter reading by ID
  */
 export async function fetchMeterReadingById(meterReadingID: number): Promise<MeterReading> {
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading/${meterReadingID}`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading/${meterReadingID}`;
   
   const response = await fetch(url, {
     method: 'GET',
@@ -169,7 +157,7 @@ export async function fetchMeterReadingById(meterReadingID: number): Promise<Met
  * Create a new meter reading
  */
 export async function createMeterReading(data: CreateMeterReadingRequest): Promise<MeterReading> {
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading`;
   
   // Exact payload structure as per Swagger API
   const payload = {
@@ -222,7 +210,7 @@ export async function createMeterReading(data: CreateMeterReadingRequest): Promi
  * Update an existing meter reading
  */
 export async function updateMeterReading(data: UpdateMeterReadingRequest): Promise<MeterReading> {
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading/${data.meterReadingID}`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading/${data.meterReadingID}`;
   
   // Create FormData if image is included
   let body: FormData | string;
@@ -277,7 +265,7 @@ export async function updateMeterReading(data: UpdateMeterReadingRequest): Promi
  * Delete a meter reading
  */
 export async function deleteMeterReading(meterReadingID: number): Promise<void> {
-  const url = `${API_BASE_URL}/api/ConsumerMeterReading/${meterReadingID}`;
+  const url = `${API_BASE_URL}/ConsumerMeterReading/${meterReadingID}`;
   
   const response = await fetch(url, {
     method: 'DELETE',

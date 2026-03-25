@@ -17,8 +17,12 @@ import type {
 } from "@/types/water-tax.types";
 
 import { searchConsumer } from "@/services/waterConsumerService";
-
-// import { fetchConsumersByMobile, fetchConsumerData } from "@/lib/api/consumerApi";
+import { 
+  fetchConsumerMeterReadings, 
+  createMeterReading,
+  type CreateMeterReadingRequest,
+} from "@/services/meterReadingService";
+import { submitGrievance } from "@/services/trackingService";
 
 /* ============================================================
    Constants & Helpers
@@ -174,36 +178,46 @@ export async function sendOtpAction(formData: FormData): Promise<void> {
 export async function verifyOtpAction(formData: FormData): Promise<void> {
   const otp = String(formData.get("otp") ?? "").trim();
 
+  // Authenticate user by searching for consumer
   const sid = await getSessionIdFromCookie();
-  if (!sid) redirect("/water-tax/citizen?view=login&err=session");
+  if (!sid) {
+    console.error("❌ [verifyOtpAction] No session ID cookie found");
+    redirect("/water-tax/citizen?view=login&err=session");
+  }
 
   const session = sessions.get(sid);
-  if (!session) redirect("/water-tax/citizen?view=login&err=session");
+  if (!session) {
+    console.error(`❌ [verifyOtpAction] Session "${sid}" not found in Map`);
+    redirect("/water-tax/citizen?view=login&err=session");
+  }
 
   if (new Date(session.otpExpiresAtIso).getTime() < Date.now()) {
+    console.error("❌ [verifyOtpAction] OTP expired");
     redirect("/water-tax/citizen?view=login&err=otp_expired");
   }
 
   if (otp !== session.otp) {
+    console.warn(`⚠️ [verifyOtpAction] Invalid OTP attempt for session ${sid}`);
     redirect("/water-tax/citizen?view=otp&err=otp_invalid");
   }
 
-  // Authenticate user by searching for consumer
   let consumerList: any[] = [];
   try {
-    // SECURITY: In production, consider adding an HTTPS agent that validates certs properly.
-    // For local dev, we might encounter self-signed cert issues.
     if (process.env.NODE_ENV === 'development') {
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+        process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
     }
 
+    console.log(`🔍 [verifyOtpAction] Searching for consumer with query: "${session.lookupQuery}"`);
     const result = await searchConsumer({ query: session.lookupQuery });
+    
     const rawData = result?.items || result || [];
     consumerList = Array.isArray(rawData) ? rawData : [rawData];
-  } catch (error) {
-    console.error("Search consumer failed in verifyOtpAction:", error);
-    // Return to OTP page with error message
-    redirect("/water-tax/citizen?view=otp&err=service_error");
+    
+    console.log(`📊 [verifyOtpAction] Consumers found: ${consumerList.length}`);
+  } catch (error: any) {
+    console.error("❌ [verifyOtpAction] Search consumer failed:", error?.message || error);
+    // Propagate the actual error to the UI
+    redirect(`/water-tax/citizen?view=otp&err=service_error&msg=${encodeURIComponent(error?.message || 'Search service unavailable')}`);
   }
 
   if (!consumerList.length) {
@@ -233,6 +247,103 @@ export async function verifyOtpAction(formData: FormData): Promise<void> {
 
   revalidatePath("/water-tax/citizen");
   redirect("/water-tax/citizen?view=dashboard");
+}
+
+/* ============================================================
+   Meter Reading – SERVER ACTIONS
+   ============================================================ */
+
+/**
+ * Server Action to fetch meter reading history for a consumer.
+ * This ensures the API call happens on the server.
+ */
+export async function getMeterReadingHistoryAction(consumerID: number) {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    
+    console.log(`📡 [getMeterReadingHistoryAction] Fetching for ConsumerID: ${consumerID}`);
+    const readings = await fetchConsumerMeterReadings(consumerID);
+    return { success: true, data: readings };
+  } catch (error: any) {
+    console.error("❌ [getMeterReadingHistoryAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to submit a new meter reading.
+ */
+export async function submitMeterReadingAction(data: CreateMeterReadingRequest) {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+
+    console.log(`🚀 [submitMeterReadingAction] Submitting for ConsumerID: ${data.consumerID}`);
+    const result = await createMeterReading(data);
+    
+    // Revalidate paths that show reading history
+    revalidatePath("/water-tax/citizen");
+    
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("❌ [submitMeterReadingAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/* ============================================================
+   Grievances – SERVER ACTIONS
+   ============================================================ */
+
+/**
+ * Server Action to submit a new grievance.
+ */
+export async function submitGrievanceAction(grievanceData: any) {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+
+    console.log(`📝 [submitGrievanceAction] Submitting grievance...`);
+    const result = await submitGrievance(grievanceData);
+    
+    return { 
+      success: result.success, 
+      id: result.id, 
+      error: result.error 
+    };
+  } catch (error: any) {
+    console.error("❌ [submitGrievanceAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to refresh citizen connections
+ */
+export async function refreshConnectionsAction() {
+  const session = await getCitizenSession();
+  if (!session?.lookupQuery) return { success: false, error: "No session" };
+
+  try {
+    const result = await searchConsumer({ query: session.lookupQuery });
+    const rawData = result?.items || result || [];
+    const connections = Array.isArray(rawData) ? rawData : [rawData];
+    
+    // Update session with fresh data
+    const sid = await getSessionIdFromCookie();
+    if (sid && session) {
+      session.connections = connections;
+      sessions.set(sid, session);
+    }
+    
+    return { success: true, data: connections };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
 }
 
 /* ============================================================

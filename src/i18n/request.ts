@@ -29,6 +29,8 @@ export default getRequestConfig(async ({ locale }) => {
       common: commonMessages,
       dashboard: dashboardMessages,
       modules: modulesMessages,
+      wtis: await import(`./locales/${validatedLocale}/wtis-en.json`).then(m => m.default).catch(() => ({})),
     },
+
   };
 });

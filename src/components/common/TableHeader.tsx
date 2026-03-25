@@ -2,25 +2,27 @@
 
 import React from "react";
 import { LucideIcon } from "lucide-react";
+import { Button } from "@/components/common/Button";
 import { cn } from "@/lib/utils/cn";
-import { AddButton } from "./ActionButtons";
 
 interface TableHeaderProps {
   title: string;
   subtitle?: string;
   icon: LucideIcon;
   actionLabel?: string;
+  actionIcon?: LucideIcon;
   onActionClick?: () => void;
   actionDisabled?: boolean;
   rightContent?: React.ReactNode;
   className?: string;
 }
 
-export default function TableHeader({
+export function TableHeader({
   title,
   subtitle,
   icon: Icon,
   actionLabel,
+  actionIcon,
   onActionClick,
   actionDisabled = false,
   rightContent,
@@ -60,14 +62,14 @@ export default function TableHeader({
           {rightContent}
 
           {actionLabel && onActionClick && (
-           <AddButton
-              label={actionLabel}
+            <Button
+              variant="primary"
+              icon={actionIcon}
               onClick={onActionClick}
               disabled={actionDisabled}
             >
-             
-            </AddButton>
-
+              {actionLabel}
+            </Button>
           )}
         </div>
       </div>

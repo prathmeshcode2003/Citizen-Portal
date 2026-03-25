@@ -1,4 +1,5 @@
 /**
+
  * API Client Service
  * Centralized HTTP client for making API requests
  */
@@ -15,37 +16,69 @@ class ApiClient {
     this.timeout = appConfig.api.timeout;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
+    // Configure request options
+    const fetchOptions: RequestInit & { agent?: unknown } = {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    };
+
+    // For development with self-signed certificates
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1';
+    }
+
     try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, {
-        ...options,
-        signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers,
-        },
-      });
+      const response = await fetch(`${this.baseUrl}${endpoint}`, fetchOptions);
 
       clearTimeout(timeoutId);
 
       const data = await response.json();
 
       if (!response.ok) {
+        // Handle both camelCase and PascalCase response formats
+
+        let message = data.message || data.Message || data.title || 'An error occurred';
+        const errors = data.errors || data.Errors;
+
+        // Append validation errors if present
+        if (errors) {
+          let errorDetails = '';
+          if (Array.isArray(errors)) {
+            errorDetails = errors.join(', ');
+          } else if (typeof errors === 'object') {
+            errorDetails = Object.values(errors).flat().join(', ');
+          }
+
+          if (errorDetails) {
+            message += `: ${errorDetails}`;
+          }
+        }
+
         return {
           success: false,
-          error: data.message || 'An error occurred',
+          error: message,
         };
       }
 
+      // Handle PascalCase properties in successful response
       return {
         success: true,
-        data,
+        data: data.data || data.Data || data,
       };
     } catch (error) {
       clearTimeout(timeoutId);
+
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Network error',
@@ -57,7 +90,11 @@ class ApiClient {
     return this.request<T>(endpoint, { ...options, method: 'GET' });
   }
 
-  async post<T>(endpoint: string, body?: unknown, options?: RequestInit): Promise<ApiResponse<T>> {
+  async post<T>(
+    endpoint: string,
+    body?: unknown,
+    options?: RequestInit
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       ...options,
       method: 'POST',
@@ -65,7 +102,11 @@ class ApiClient {
     });
   }
 
-  async put<T>(endpoint: string, body?: unknown, options?: RequestInit): Promise<ApiResponse<T>> {
+  async put<T>(
+    endpoint: string,
+    body?: unknown,
+    options?: RequestInit
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       ...options,
       method: 'PUT',

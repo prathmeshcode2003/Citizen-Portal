@@ -71,7 +71,7 @@ function DialogButton({
 
   const cancelBtn = "bg-gray-200 text-gray-800 hover:bg-gray-300 border border-gray-300 focus:ring-gray-300";
 
-   const confirmBtn =
+  const confirmBtn =
     variant === "confirm"
       ? "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-300"
       : "bg-red-600 text-white hover:bg-red-700 focus:ring-red-300";
@@ -88,7 +88,7 @@ function DialogButton({
 
 /* ================= Provider ================= */
 export function ConfirmProvider({ children }: { children: React.ReactNode }): JSX.Element {
-  const t = useTranslations("common.confirm");
+  const t = useTranslations("common");
 
   const [open, setOpen] = useState(false);
   const [payload, setPayload] = useState<ConfirmPayload | null>(null);
@@ -129,7 +129,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }): JS
       title: payload?.title ?? d.title,
       description: `${baseDesc}${metaSuffix}`,
       confirmText: payload?.confirmText ?? d.confirmText,
-      cancelText: payload?.cancelText ?? t("cancel"),
+      cancelText: payload?.cancelText ?? t("confirm.cancel"),
       closeOnConfirm: payload?.closeOnConfirm ?? true,
       meta: payload?.meta,
       onConfirm: payload?.onConfirm,
@@ -194,61 +194,63 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }): JS
 
       {open && payload
         ? createPortal(
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-              {/* Backdrop */}
-              <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={handleCancel} />
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={handleCancel} />
 
-              {/* Square Modal */}
-              <div
-                role="dialog"
-                aria-modal="true"
-                className="relative w-[420px] h-[420px] max-w-[92vw] max-h-[92vh] overflow-hidden rounded-2xl bg-white shadow-[0_30px_80px_rgba(0,0,0,0.25)] border border-gray-200 flex flex-col"
+            {/* Square Modal */}
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="relative w-[420px] h-[420px] max-w-[92vw] max-h-[92vh] overflow-hidden rounded-2xl bg-white shadow-[0_30px_80px_rgba(0,0,0,0.25)] border border-gray-200 flex flex-col"
+            >
+              {/* Top gradient bar */}
+              <div className={`h-1 w-full bg-gradient-to-r ${headerBar}`} />
+
+              {/* Close */}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="absolute right-3 top-3 rounded-full p-2 hover:bg-gray-100 text-gray-600"
+                aria-label="Close"
               >
-                {/* Top gradient bar */}
-                <div className={`h-1 w-full bg-gradient-to-r ${headerBar}`} />
+                <X className="h-5 w-5" />
+              </button>
 
-                {/* Close */}
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="absolute right-3 top-3 rounded-full p-2 hover:bg-gray-100 text-gray-600"
-                  aria-label="Close"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+              {/* Center content */}
+              <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+                <div className={`h-16 w-16 rounded-2xl border flex items-center justify-center ${iconWrap}`}>
+                  <Icon className="h-8 w-8" />
+                </div>
 
-                {/* Center content */}
-                <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
-                  <div className={`h-16 w-16 rounded-2xl border flex items-center justify-center ${iconWrap}`}>
-                    <Icon className="h-8 w-8" />
-                  </div>
+                <h3 className="mt-5 text-2xl font-bold text-gray-900 leading-tight">{computed.title}</h3>
 
-                  <h3 className="mt-5 text-2xl font-bold text-gray-900 leading-tight">{computed.title}</h3>
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed max-w-[320px]">{computed.description}</p>
 
-                  <p className="mt-2 text-sm text-gray-600 leading-relaxed max-w-[320px]">{computed.description}</p>
+                {/* Buttons */}
+                <div className="mt-8 flex items-center justify-center gap-3">
+                  <DialogButton
+                    variant="cancel"
+                    label={computed.cancelText}
+                    onClick={handleCancel}
+                    icon={X}
+                  />
 
-                  {/* Buttons */}
-                  <div className="mt-8 flex items-center justify-center gap-3">
-                    <DialogButton
-                      variant="cancel"
-                      label={computed.cancelText}
-                      onClick={handleCancel}
-                      icon={X}
-                    />
-
-                    <DialogButton
-                      variant="confirm"
-                      label={computed.confirmText}
-                      onClick={handleConfirm}
-                      icon={confirmIcon}
-                    />
-                  </div>
+                  <DialogButton
+                    variant="confirm"
+                    label={computed.confirmText}
+                    onClick={handleConfirm}
+                    icon={confirmIcon}
+                  />
                 </div>
               </div>
-            </div>,
-            document.body
-          )
+            </div>
+          </div>,
+          document.body
+        )
         : null}
     </ConfirmContext.Provider>
   );
 }
+
+export default ConfirmProvider;

@@ -24,12 +24,15 @@ import {
   confirmMeterReading,
 } from "@/services/meterReadingOcr.service";
 
-import {
-  fetchConsumerMeterReadings,
-  createMeterReading,
+import { 
+  getMeterReadingHistoryAction, 
+  submitMeterReadingAction,
+  refreshConnectionsAction
+} from "@/app/[locale]/water-tax/actions";
+import { 
   formatMeterReadingForDisplay,
   type MeterReading,
-  type CreateMeterReadingRequest,
+  type CreateMeterReadingRequest 
 } from "@/services/meterReadingService";
 
 import { MeterReadingMobileView } from "./MeterReadingMobileView";
@@ -264,19 +267,21 @@ export function MeterReadingScreen({
       if (showLoading) setIsLoadingReadings(true);
       setReadingError(null);
 
-      // Fetch meter readings using the service
-      console.log('🔍 Fetching readings for ConsumerID:', selectedConnection.consumerID);
-      const readings = await fetchConsumerMeterReadings(selectedConnection.consumerID);
-      setMeterReadings(readings);
+      // Fetch meter readings using Server Action
+      console.log('📡 [Server Action] Fetching readings for ConsumerID:', selectedConnection.consumerID);
+      const result = await getMeterReadingHistoryAction(selectedConnection.consumerID);
+      
+      if (result.success && result.data) {
+        const readings = result.data;
+        setMeterReadings(readings);
+        console.log('📊 All readings found:', readings.length);
 
-      console.log('📊 All readings found:', readings.length);
-
-      // Get the latest reading for previous reading display
-      if (readings.length > 0) {
-        const sortedReadings = [...readings].sort((a, b) =>
-          new Date(b.currentReadingDate).getTime() - new Date(a.currentReadingDate).getTime()
-        );
-        const latestReading = sortedReadings[0];
+        // Get the latest reading for previous reading display
+        if (readings.length > 0) {
+          const sortedReadings = [...readings].sort((a, b) =>
+            new Date(b.currentReadingDate).getTime() - new Date(a.currentReadingDate).getTime()
+          );
+          const latestReading = sortedReadings[0];
 
         // The latest current reading becomes the previous reading for the next submission
         const nextPreviousReading = latestReading.currentReading;
@@ -313,8 +318,11 @@ export function MeterReadingScreen({
         }
       }).filter(r => r !== null);
 
-      setSubmittedReadings(formattedReadings);
-      console.log('✨ Updated table with readings:', formattedReadings.length);
+        setSubmittedReadings(formattedReadings);
+        console.log('✨ Updated table with readings:', formattedReadings.length);
+      } else {
+        throw new Error(result.error || "Failed to fetch reading history");
+      }
 
       setIsLoadingReadings(false);
 
@@ -488,11 +496,18 @@ export function MeterReadingScreen({
   // Check if reading already exists for this date
   const checkExistingReading = async (date: string, consumerID: number) => {
     try {
-      console.log("🔍 Checking existing readings for:", { date, consumerID });
-      const existingReadings = await fetchConsumerMeterReadings(consumerID);
+      console.log("📡 [Server Action] Checking existing readings for:", { date, consumerID });
+      const result = await getMeterReadingHistoryAction(consumerID);
+      
+      if (!result.success || !result.data) {
+        console.warn("⚠️ Reading check failed:", result.error);
+        return null;
+      }
+      
+      const existingReadings = result.data;
       console.log("📋 Existing readings found:", existingReadings.length);
 
-      const conflictingReading = existingReadings.find((reading) => {
+      const conflictingReading = existingReadings.find((reading: any) => {
         // Normalize API date (which might be ISO or DD/MM/YYYY) to YYYY-MM-DD
         let apiDateStr = "";
         try {
@@ -615,48 +630,53 @@ export function MeterReadingScreen({
         remark: `Reading: ${currentReading} | Prev: ${actualPreviousReading} | Connection: ${selectedConnection.consumerNo}`
       };
 
-      console.log('📤 Submitting:', readingData);
-      const result = await createMeterReading(readingData);
+      console.log('📤 Submitting using Server Action:', readingData);
+      const result = await submitMeterReadingAction(readingData);
 
-      console.log('✅ Submission successful:', result);
-      const readingId = result.meterReadingID ? `RDG-${result.meterReadingID}` : `RDG-${Date.now()}`;
-      setSubmittedReadingId(readingId);
+      if (result.success && result.data) {
+        const submittedReadingResult = result.data;
+        console.log('✅ Submission successful:', submittedReadingResult);
+        const readingId = submittedReadingResult.meterReadingID ? `RDG-${submittedReadingResult.meterReadingID}` : `RDG-${Date.now()}`;
+        setSubmittedReadingId(readingId);
 
-      // UI Updates
-      setSubmittedConsumption(calculateConsumption());
-      setSubmittedReadingValue(currentReading);
-      setShowAddReadingDrawer(false);
-      setShowSuccessDialog(true);
+        // UI Updates
+        setSubmittedConsumption(calculateConsumption());
+        setSubmittedReadingValue(currentReading);
+        setShowAddReadingDrawer(false);
+        setShowSuccessDialog(true);
 
-      // Auto-close success dialog after 15 seconds
-      setTimeout(() => {
-        setShowSuccessDialog(false);
-      }, 15000);
+        // Auto-close success dialog after 15 seconds
+        setTimeout(() => {
+          setShowSuccessDialog(false);
+        }, 15000);
 
-      // Reset form
-      setCurrentReading("");
-      setMeterPhoto(null);
-      setUploadedDocument(null);
-      setReadingDate(getTodayDate());
+        // Reset form
+        setCurrentReading("");
+        setMeterPhoto(null);
+        setUploadedDocument(null);
+        setReadingDate(getTodayDate());
 
-      // Refresh table with polling for reliability
-      const currentConnectionId = selectedConnection.consumerID;
-      const initialCount = meterReadings.length;
+        // Refresh table with polling for reliability
+        const currentConnectionId = selectedConnection.consumerID;
+        const initialCount = meterReadings.length;
 
-      setTimeout(async () => {
-        try {
-          console.log(`🔄 Refreshing history for connection ${currentConnectionId}...`);
-          let found = false;
-          for (let i = 0; i < 5 && !found; i++) {
-            await fetchReadingHistory(false);
-            if (meterReadings.length > initialCount) found = true;
-            if (!found) await new Promise(r => setTimeout(r, 1500));
+        setTimeout(async () => {
+          try {
+            console.log(`🔄 Refreshing history for connection ${currentConnectionId}...`);
+            let found = false;
+            for (let i = 0; i < 5 && !found; i++) {
+              await fetchReadingHistory(false);
+              if (meterReadings.length > initialCount) found = true;
+              if (!found) await new Promise(r => setTimeout(r, 1500));
+            }
+            if (found) toast.success("✨ Table updated with new reading!");
+          } catch (e) {
+            console.error("❌ Refesh failed:", e);
           }
-          if (found) toast.success("✨ Table updated with new reading!");
-        } catch (e) {
-          console.error("❌ Refesh failed:", e);
-        }
-      }, 1000);
+        }, 1000);
+      } else {
+        throw new Error(result.error || "Failed to submit reading");
+      }
 
     } catch (error) {
       console.error('❌ Submission failed:', error);

@@ -1,76 +1,35 @@
-'use client';
-import React, { useMemo } from 'react';
-import { useTranslations } from 'next-intl';
-import { cn } from '@/lib/utils/cn';
-import { StatusBadge } from './StatusBadge';
-import {
-  FirstPageButton,
-  LastPageButton,
-  NextPageButton,
-  PageNumberButton,
-  PrevPageButton,
-} from './ActionButtons';
-export interface PaginationConfig {
-  /** Whether pagination is enabled */
-  enabled: boolean;
-  /** Controls whether the page size selector dropdown is shown */
-  showPageSizeSelector?: boolean;
-}
+"use client";
 
-interface PageSizeSelectorProps {
-  pageSize: number;
-  pageSizeOptions: number[];
-  onPageSizeChange?: (size: number) => void;
-}
+import React, { useMemo } from "react";
+import { Button } from "@/components/common/Button";
+import { EditButton, DeleteButton } from "@/components/common/ActionButtons";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { cn } from "@/lib/utils/cn";
+import t from "@/i18n/locales/en/common.json";
 
-function isPrimitive(val: unknown): val is string | number | boolean | null | undefined {
-  return (
-    typeof val === 'string' ||
-    typeof val === 'number' ||
-    typeof val === 'boolean' ||
-    val === null ||
-    typeof val === 'undefined'
-  );
-}
 
-export interface Column<T extends Record<string, unknown> = Record<string, unknown>> {
-  key: keyof T;
-  label: string;
-  width?: string;
-  isStatus?: boolean;
-  render?: (value: T[keyof T] | undefined, row: T, rowIndex: number) => React.ReactNode;
+export interface Column<T> {
+  key: keyof T | string;
+  label: React.ReactNode;
   headerClassName?: string;
   cellClassName?: string;
+  isStatus?: boolean;
+  render?: (value: unknown, row: T, index: number) => React.ReactNode;
 }
 
-export interface MasterTableProps<T extends Record<string, unknown> = Record<string, unknown>> {
+export interface MasterTableProps<T> {
   columns: Column<T>[];
   data: T[];
   loading?: boolean;
-
-  pageNumber?: number;
-  pageSize?: number;
-  totalCount?: number;
-  totalPages?: number;
-  onPageChange?: (page: number) => void;
-  /**
-   * Callback when page size changes.
-   * Only used if page size selector is enabled.
-   */
-  onPageSizeChange?: (size: number) => void;
-  /**
-   * @deprecated Use paginationConfig.enabled instead.
-   * Controls whether pagination is enabled.
-   */
-  isPagination?: boolean;
-  /**
-   * @deprecated Use paginationConfig.showPageSizeSelector instead.
-   * Controls whether the page size selector dropdown is shown.
-   */
-  isPageSize?: boolean;
-  renderActions?: (row: T) => React.ReactNode;
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+  onEdit?: (row: T) => void;
+  onDelete?: (row: T) => void;
   actionLabel?: string;
-  getRowKey?: (row: T, index: number) => React.Key;
+  getRowKey?: (row: T, index: number) => string | number;
   maxBodyHeightClassName?: string;
   emptyText?: string;
   loadingText?: string;
@@ -78,347 +37,295 @@ export interface MasterTableProps<T extends Record<string, unknown> = Record<str
   tableClassName?: string;
   theadClassName?: string;
   rowClassName?: (row: T, index: number) => string;
-
-  /* ===== HEADER ===== */
-  headerTitle?: string;
-  headerSubtitle?: string;
-
+  headerTitle?: React.ReactNode;
+  headerSubtitle?: React.ReactNode;
   headerExtra?: React.ReactNode;
-  /* ===== FOOTER ===== */
   footerLeftContent?: React.ReactNode;
   footerRightContent?: React.ReactNode;
-  pageSizeOptions?: number[];
-
-  paginationConfig?: PaginationConfig;
 }
 
-function PageSizeSelector({
-  pageSize,
-  pageSizeOptions,
-  onPageSizeChange,
-}: PageSizeSelectorProps): React.ReactElement {
-  return (
-    <select
-      value={pageSize}
-      onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-      disabled={!onPageSizeChange}
-      className="ml-2 border border-blue-200 rounded-md p-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white disabled:opacity-50"
-      aria-label="Rows per page"
-    >
-      {pageSizeOptions.map((s) => (
-        <option key={s} value={s}>
-          {s}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-type PageToken = number | 'dots';
-
-/* =========================
-   PAGINATION
-========================= */
-
-function buildPagination(current: number, total: number): PageToken[] {
-  const pages: PageToken[] = [];
-  const window = 3;
-
-  const start = Math.max(1, current - Math.floor(window / 2));
-  const end = Math.min(total, start + window - 1);
-
-  if (start > 1) {
-    pages.push(1);
-    if (start > 2) pages.push('dots');
+function buildPagination(currentPage: number, totalPages: number): (number | "dots")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
 
-  for (let i = start; i <= end; i++) pages.push(i);
+  const pages: (number | "dots")[] = [];
+  pages.push(1);
 
-  if (end < total) {
-    if (end < total - 1) pages.push('dots');
-    pages.push(total);
+  if (currentPage > 3) {
+    pages.push("dots");
+  }
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+
+  if (currentPage < totalPages - 2) {
+    pages.push("dots");
+  }
+
+  if (totalPages > 1) {
+    pages.push(totalPages);
   }
 
   return pages;
 }
 
-/* =========================
-   MASTER TABLE
-========================= */
+function MasterTableInner<
+  T = any
+>(props: MasterTableProps<T>) {
+  const {
+    columns,
+    data,
+    loading,
+    pageNumber,
+    pageSize,
+    totalCount,
+    totalPages,
+    onPageChange,
+    onEdit,
+    onDelete,
+    actionLabel = t.table.columns.actions,
+    getRowKey,
+    maxBodyHeightClassName = "max-h-[calc(100vh-260px)]",
+    emptyText = t.table.noRecordsFound,
+    loadingText = t.actions.loading,
+    containerClassName,
+    tableClassName,
+    theadClassName,
+    rowClassName,
+    headerTitle,
+    headerSubtitle,
+    headerExtra,
+    footerLeftContent,
+    footerRightContent,
+  } = props;
+  const hasActions = !!(onEdit || onDelete);
 
-export function MasterTable<T extends Record<string, unknown> = Record<string, unknown>>({
-  columns,
-  data,
-  loading,
-  pageNumber,
-  pageSize,
-  totalCount,
-  totalPages,
-  onPageChange,
-  onPageSizeChange,
-  isPagination,
-  isPageSize,
-  actionLabel,
-  renderActions,
-  getRowKey,
-  maxBodyHeightClassName = 'max-h-[calc(100vh-260px)]',
-  emptyText,
-  loadingText,
-  containerClassName,
-  tableClassName,
-  theadClassName,
-  rowClassName,
-
-  headerTitle,
-  headerSubtitle,
-  headerExtra,
-  footerLeftContent,
-  footerRightContent,
-  pageSizeOptions = [5, 10, 20, 50],
-  paginationConfig,
-}: MasterTableProps<T>): React.ReactElement {
-  const t = useTranslations('common');
-
-  // Determine effective pagination settings
-  const isPaginationEnabled = paginationConfig?.enabled ?? isPagination;
-  const isPageSizeEnabled = paginationConfig?.showPageSizeSelector ?? isPageSize;
-
-  // Use translations for default values
-  const actualActionLabel = actionLabel || t('table.columns.actions');
-  const actualEmptyText = emptyText || t('messages.noData');
-  const actualLoadingText = loadingText || t('actions.loading');
-
-  const hasActions = !!renderActions;
-  const hasHeader = !!headerTitle || !!headerSubtitle || !!headerExtra;
-
-  const hasFooter = !!(footerLeftContent || footerRightContent);
+  const start = totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
+  const end =
+    totalCount === 0 ? 0 : Math.min(pageNumber * pageSize, totalCount);
 
   const pages = useMemo(
-    () => (pageNumber && totalPages ? buildPagination(pageNumber, Math.max(1, totalPages)) : []),
+    () => buildPagination(pageNumber, Math.max(1, totalPages)),
     [pageNumber, totalPages]
   );
 
-  /* =========================
-     TABLE
-  ========================= */
-  const TableContent = (
-    <div className={cn('overflow-auto', maxBodyHeightClassName)}>
-      <table className={cn('w-full text-sm', tableClassName)}>
-        <thead
-          className={cn(
-            'sticky top-0 z-20',
-            'bg-gradient-to-r from-[#E2EEFF] via-[#D6E8FF] to-[#E2EEFF]',
-            'border-b border-blue-200',
-            'transition-colors duration-200',
-            'hover:from-[#D6E8FF] hover:via-[#CFE3FF] hover:to-[#D6E8FF]',
+  return (
+    <div className="flex flex-col gap-4">
+      {/* TABLE */}
+      <div
+        className={cn(
+          "bg-white rounded-xl border border-blue-200 overflow-hidden",
+          containerClassName
+        )}
+      >
+        {(headerTitle || headerSubtitle || headerExtra) && (
+          <div className="px-6 py-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-4">
+            <div>
+              {headerTitle && (
+                <h3 className="font-semibold text-gray-900 text-lg">{headerTitle}</h3>
+              )}
+              {headerSubtitle && (
+                <p className="text-sm text-gray-500 mt-1">{headerSubtitle}</p>
+              )}
+            </div>
+            {headerExtra && <div>{headerExtra}</div>}
+          </div>
+        )}
 
-            theadClassName
-          )}
-        >
-          <tr>
-            {columns.map((col, index) => (
-              <th
-                key={String(col.key)}
-                style={{ width: col.width }}
-                className={cn(
-                  'px-2 py-3 text-left text-sm font-semibold text-[#1E3A8A]',
-                  index === 0 && 'rounded-tl-lg',
-                  !hasActions && index === columns.length - 1 && 'rounded-tr-lg',
-                  col.headerClassName
-                )}
-              >
-                {col.label}
-              </th>
-            ))}
-            {hasActions && (
-              <th className="px-4 py-3 text-center text-sm font-semibold text-[#1E3A8A]">
-                {actualActionLabel}
-              </th>
-            )}
-          </tr>
-        </thead>
-
-        <tbody>
-          {loading ? (
-            <tr>
-              <td
-                colSpan={columns.length + (hasActions ? 1 : 0)}
-                className="py-10 text-center text-gray-500"
-              >
-                {actualLoadingText}
-              </td>
-            </tr>
-          ) : data.length === 0 ? (
-            <tr>
-              <td
-                colSpan={columns.length + (hasActions ? 1 : 0)}
-                className="py-10 text-center text-gray-500"
-              >
-                {actualEmptyText}
-              </td>
-            </tr>
-          ) : (
-            data.map((row, i) => (
-              <tr
-                key={getRowKey ? getRowKey(row, i) : i}
-                className={cn(
-                  'border-b border-blue-100 hover:bg-blue-50/40',
-                  rowClassName?.(row, i)
-                )}
-              >
-                {columns.map((col) => {
-                  const value = row[col.key];
-                  return (
-                    <td
-                      key={String(col.key)}
-                      className={cn('px-2 py-2 text-gray-700', col.cellClassName)}
-                    >
-                      {col.render ? (
-                        col.render(value, row, i)
-                      ) : col.isStatus ? (
-                        isPrimitive(value) ? (
-                          <StatusBadge value={value} />
-                        ) : (
-                          <span className="font-medium">-</span>
-                        )
-                      ) : (
-                        <span className="font-medium">
-                          {value === null || typeof value === 'undefined'
-                            ? '-'
-                            : isPrimitive(value)
-                              ? String(value)
-                              : '-'}
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-
+        <div className={cn("overflow-auto", maxBodyHeightClassName)}>
+          <table className={cn("w-full text-sm", tableClassName)}>
+            <thead
+              className={cn(
+                "sticky top-0 z-20",
+                theadClassName
+              )}
+            >
+              <tr>
+                {columns.map((col) => (
+                  <th
+                    key={String(col.key)}
+                    className={cn(
+                      "px-4 py-3 text-left text-sm font-semibold text-[#1E3A8A] bg-gradient-to-r from-[#E2EEFF] via-[#D6E8FF] to-[#E2EEFF] border-b border-blue-200 transition-colors duration-200 hover:from-[#D6E8FF] hover:via-[#CFE3FF] hover:to-[#D6E8FF]",
+                      col.headerClassName
+                    )}
+                  >
+                    {col.label}
+                  </th>
+                ))}
                 {hasActions && (
-                  <td className="px-4 py-2 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      {renderActions?.(row)}
-                    </div>
-                  </td>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-[#1E3A8A] rounded-tr-lg">
+                    {actionLabel}
+                  </th>
                 )}
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
+            </thead>
 
-  return (
-    <div className={cn('flex flex-col gap-4', containerClassName)}>
-      <div className="border border-blue-200 rounded-xl bg-white shadow-sm">
-        {/* ================= HEADER ================= */}
-        {hasHeader && (
-          <div className="px-4 py-3 border-b rounded-t-xl border-blue-200 bg-[#F8FAFF] flex flex-col md:flex-row md:items-center justify-between gap-4">
-            {(headerTitle || headerSubtitle) && (
-              <div>
-                {headerTitle && (
-                  <h3 className="text-sm font-semibold text-[#1E3A8A]">{headerTitle}</h3>
-                )}
-                {headerSubtitle && <p className="text-sm text-[#6B7280] mt-1">{headerSubtitle}</p>}
-              </div>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={columns.length + (hasActions ? 1 : 0)}
+                    className="py-10 text-center text-gray-500"
+                  >
+                    {loadingText}
+                  </td>
+                </tr>
+              ) : data.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length + (hasActions ? 1 : 0)}
+                    className="py-10 text-center text-gray-500"
+                  >
+                    {emptyText}
+                  </td>
+                </tr>
+              ) : (
+                data.map((row, i) => (
+                  <tr
+                    key={getRowKey ? getRowKey(row, i) : i}
+                    className={cn(
+                      "border-b border-blue-100 hover:bg-blue-50/40",
+                      rowClassName?.(row, i)
+                    )}
+                  >
+                    {columns.map((col) => {
+                      const value = row[col.key as keyof T];
+                      const statusValue = value as string | number | boolean | null | undefined;
+                      return (
+                        <td
+                          key={String(col.key)}
+                          className={cn(
+                            "px-2 py-2 text-gray-700",
+                            col.cellClassName
+                          )}
+                        >
+                          {col.render ? (
+                            col.render(value, row, i)
+                          ) : col.isStatus ? (
+                            <StatusBadge value={statusValue} />
+                          ) : (
+                            <span className="font-medium">
+                              {String(value ?? "-")}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+
+                    {hasActions && (
+                      <td className="px-2 py-2 text-center">
+                        <div className="flex justify-center gap-3">
+                          {onEdit && (
+                            <EditButton
+                              onClick={() => onEdit(row)}
+                            />
+                          )}
+                          {onDelete && (
+                            <DeleteButton
+                              onClick={() => onDelete(row)}
+                            />
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* RESPONSIVE PAGINATION */}
+      <div className="bg-[#F8FAFF] border border-[#DCEAFF] rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-4">
+          {footerLeftContent}
+          <span className="text-sm text-[#6B7280]">
+            {t.table.showingEntries.replace('{start}', String(start)).replace('{end}', String(end)).replace('{total}', String(totalCount))}
+          </span>
+        </div>
+
+        <span className="md:hidden text-sm font-semibold text-[#1E3A8A]">
+          {t.table.page.replace('{current}', String(pageNumber)).replace('{total}', String(totalPages))}
+        </span>
+
+        <div className="flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pageNumber === 1}
+              onClick={() => onPageChange(1)}
+              className="h-9 w-9 px-0 border border-[#DCEAFF]"
+            >
+              «
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pageNumber <= 1}
+              onClick={() => onPageChange(pageNumber - 1)}
+              className="h-9 w-9 px-0 border border-[#DCEAFF]"
+            >
+              ‹
+            </Button>
+
+            {pages.map((p, i) =>
+              p === "dots" ? (
+                <span key={`dots-${i}`} className="px-2 text-[#94A3B8]">
+                  ...
+                </span>
+              ) : (
+                <Button
+                  key={`page-${p}-${i}`}
+                  size="sm"
+                  onClick={() => onPageChange(p)}
+                  variant={pageNumber === p ? "primary" : "secondary"}
+                  className={cn(
+                    "h-6 min-w-6 px-3 text-sm font-medium bg-gray-100",
+                    pageNumber === p
+                      ? "bg-[#2563EB] text-white border-[#2563EB]"
+                      : "bg-white border border-[#DCEAFF] text-[#1E3A8A] hover:bg-gray-100"
+                  )}
+                >
+                  {String(p)}
+                </Button>
+              )
             )}
-            {headerExtra && <div className="flex items-center gap-2">{headerExtra}</div>}
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pageNumber === totalPages}
+              onClick={() => onPageChange(totalPages)}
+              className="h-9 w-9 px-0 border border-[#DCEAFF]"
+            >
+              »
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pageNumber >= totalPages}
+              onClick={() => onPageChange(pageNumber + 1)}
+              className="h-9 w-9 px-0 border border-[#DCEAFF]"
+            >
+              ›
+            </Button>
           </div>
-        )}
-
-        {/* ================= TABLE ================= */}
-        {TableContent}
-
-        {/* ================= FOOTER / PAGINATION ================= */}
-        {(hasFooter || isPaginationEnabled || isPageSizeEnabled) && (
-          <div className="bg-[#F8FAFF] border-t border-[#DCEAFF] rounded-b-xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-sm">
-            {/* LEFT SIDE: Custom Content OR Info Text + PageSize */}
-            <div className="flex items-center gap-4 text-sm text-[#6B7280]">
-              {footerLeftContent
-                ? footerLeftContent
-                : (isPaginationEnabled || isPageSizeEnabled) && (
-                  <div data-testid="pagination-info" className="flex items-center gap-2">
-                    {/* Show counts only if pagination enabled */}
-                    {isPaginationEnabled && (
-                      <span className="whitespace-nowrap">
-                        {t('table.showingEntries', {
-                          start:
-                            totalCount === 0 ? 0 : ((pageNumber || 1) - 1) * (pageSize || 10) + 1,
-                          end:
-                            totalCount === 0
-                              ? 0
-                              : Math.min((pageNumber || 1) * (pageSize || 10), totalCount || 0),
-                          total: totalCount || 0,
-                        })}
-                      </span>
-                    )}
-
-                    {/* Show PageSize selector if enabled and onPageSizeChange is provided */}
-                    {isPageSizeEnabled && (
-                      <PageSizeSelector
-                        pageSize={pageSize || 10}
-                        pageSizeOptions={pageSizeOptions}
-                        onPageSizeChange={onPageSizeChange}
-                      />
-                    )}
-                  </div>
-                )}
-            </div>
-
-            {/* RIGHT SIDE: Custom Content + Pagination Controls */}
-            <div className="flex items-center justify-between md:justify-end gap-2 w-full md:w-auto">
-              {footerRightContent}
-
-              {/* RIGHT SIDE: Pagination Controls */}
-              {isPaginationEnabled &&
-                typeof pageNumber === 'number' &&
-                typeof totalPages === 'number' &&
-                onPageChange && (
-                  <div className="flex items-center gap-2">
-                    <PrevPageButton
-                      disabled={pageNumber <= 1}
-                      onClick={() => onPageChange(pageNumber - 1)}
-                    />
-
-                    <div className="flex items-center gap-1">
-                      <FirstPageButton
-                        disabled={pageNumber === 1}
-                        onClick={() => onPageChange(1)}
-                      />
-
-                      {pages.map((p, i) =>
-                        p === 'dots' ? (
-                          <span key={`dots-${i}`} className="px-2 text-[#94A3B8]">
-                            ...
-                          </span>
-                        ) : (
-                          <PageNumberButton
-                            key={`page-${p}-${i}`}
-                            page={p as number}
-                            active={pageNumber === p}
-                            onClick={() => onPageChange(p as number)}
-                          />
-                        )
-                      )}
-
-                      <LastPageButton
-                        disabled={pageNumber === totalPages}
-                        onClick={() => onPageChange(totalPages)}
-                      />
-                    </div>
-
-                    <NextPageButton
-                      disabled={pageNumber >= totalPages}
-                      onClick={() => onPageChange(pageNumber + 1)}
-                    />
-                  </div>
-                )}
-            </div>
-          </div>
-        )}
+          {footerRightContent}
+        </div>
       </div>
     </div>
   );
 }
 
+const MasterTable = React.memo(MasterTableInner) as typeof MasterTableInner;
+
+export { MasterTable };

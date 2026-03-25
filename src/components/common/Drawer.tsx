@@ -9,7 +9,8 @@ interface DrawerProps {
   title: React.ReactNode;
   className?: string;
   description?: string;
-  width?: "sm" | "md" | "lg" | "xl";
+  width?: "sm" | "md" | "lg" | "xl" | "2xl" | "full";
+  side?: "left" | "right";
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -19,6 +20,7 @@ export function Drawer({
   onClose,
   title,
   width = "md",
+  side = "right",
   children,
   footer,
 }: DrawerProps) {
@@ -26,10 +28,16 @@ export function Drawer({
 
   const widthClass = {
     sm: "w-[90vw] md:w-[420px]",
-    md: "w-[90vw] md:w-[520px]",
-    lg: "w-[95vw] md:w-[900px] lg:w-[900px] xl:w-[900px]",
+    md: "w-[80vw] md:w-[630px]",
+    lg: "w-[95vw] md:w-[900px] lg:w-[1100px] xl:w-[1300px]",
     xl: "w-[97vw] md:w-[1000px] lg:w-[1200px] xl:w-[1400px]",
+    "2xl": "w-[98vw] md:w-[1200px] lg:w-[1400px] xl:w-[1600px]",
+    full: "w-screen",
   }[width];
+
+  const sideClass = side === "left"
+    ? "left-0 border-r border-gray-200 slide-in-from-left rounded-r-2xl"
+    : "right-0 border-l border-gray-200 slide-in-from-right rounded-l-2xl";
 
   return (
     <>
@@ -49,12 +57,13 @@ export function Drawer({
 
       <div
         className={`
-          fixed top-0 right-0 z-50 h-full
+          fixed top-0 z-50 h-full
+          ${sideClass}
           ${widthClass}
           bg-[#F8FAFF]
           shadow-2xl
           flex flex-col
-          animate-in slide-in-from-right duration-300
+          animate-in duration-300
         `}
         role="dialog"
         aria-modal="true"

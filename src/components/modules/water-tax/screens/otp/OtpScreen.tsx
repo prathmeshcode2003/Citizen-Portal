@@ -1,80 +1,30 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Droplets, Waves, ArrowLeft, Loader2 } from "lucide-react";
 import { WaterWaves, FloatingBubbles, WaterParticles } from "../shared/WaterTheme";
-import { clearCitizenSession } from "@/app/[locale]/water-tax/actions";
+import { verifyOtpAction, clearCitizenSession } from "@/app/[locale]/water-tax/actions";
 import { Card } from "@/components/common/Card";
 import { OtpInputBoxes } from "@/components/modules/water-tax/OtpInputBoxes";
 import { OtpTimerAndResend } from "@/components/modules/water-tax/OtpTimerAndResend";
-import type { WaterConnectionSummary } from "@/types/water-tax.types";
-import { searchConsumer } from "@/services/waterConsumerService";
-
-// NOTE: This is a client component with comprehensive error handling,
-// loading states, and API integration for OTP verification.
 
 interface OtpScreenProps {
   otpTargetMasked: string;
-  lookupQuery: string; // The original search query (mobile/consumer/property)
+  lookupQuery: string; 
 }
 
 export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
   const router = useRouter();
   const [otpValue, setOtpValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // Redirect to login if no query is found
   useEffect(() => {
-    const query = lookupQuery || sessionStorage.getItem('waterTaxOtpQuery');
-    if (!query) {
+    if (!lookupQuery) {
       router.replace('/water-tax/citizen');
     }
   }, [lookupQuery, router]);
-
-  // This is now a simple click handler, not a form submit
-  const handleVerifyAndLogin = async () => {
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      const query = lookupQuery || sessionStorage.getItem('waterTaxOtpQuery');
-      if (!query) {
-        throw new Error("No search query provided");
-      }
-
-      if (otpValue !== "123456") {
-        throw new Error("Invalid OTP. Please enter the correct OTP.");
-      }
-
-      // Fetch consumer data using the searchConsumer service
-      const result = await searchConsumer({ query });
-      const consumers = result?.items || result || [];
-      const consumerList = Array.isArray(consumers) ? consumers : [consumers];
-
-      if (!consumerList.length) {
-        throw new Error('No consumer data found for your query.');
-      }
-
-      sessionStorage.setItem('waterTaxConsumers', JSON.stringify(consumerList));
-      sessionStorage.setItem('waterTaxSelectedConsumer', JSON.stringify(consumerList[0]));
-      sessionStorage.setItem('waterTaxSession', JSON.stringify({
-        query,
-        authenticated: true,
-        timestamp: Date.now()
-      }));
-
-      router.push('/water-tax/citizen?view=dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred during login');
-      console.error("Login error:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleChangeQuery = async () => {
     await clearCitizenSession();
@@ -82,17 +32,14 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
   };
 
   return (
-    <section className="relative w-full h-full min-h-0 flex flex-col justify-center items-center overflow-hidden"> {/* h-full, min-h-0, flex, center */}
-      {/* Layered background to match Login visuals */}
+    <section className="relative w-full h-full min-h-0 flex flex-col justify-center items-center overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-cyan-800 to-teal-700" />
       <div className="absolute inset-0 opacity-30 [background:radial-gradient(circle_at_10%_20%,rgba(255,255,255,.06),transparent_20%),radial-gradient(circle_at_85%_30%,rgba(255,255,255,.04),transparent_30%)]" />
 
-      {/* Water theme animated layers (client-only) */}
       <WaterParticles count={18} />
       <FloatingBubbles count={10} />
       <WaterWaves />
 
-      {/* Decorative large orbs */}
       <div className="absolute -left-40 -top-40 w-[600px] h-[600px] rounded-full bg-gradient-to-br from-blue-600/10 to-cyan-400/10 blur-3xl pointer-events-none" />
       <div className="absolute -right-40 top-1/4 w-[500px] h-[500px] rounded-full bg-gradient-to-br from-purple-500/8 to-pink-400/8 blur-3xl pointer-events-none" />
 
@@ -107,7 +54,6 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
           </Link>
         </div>
         <div className="flex-1 flex items-center justify-center mt-8">
-          {/* Glass card: visually consistent with LoginScreen */}
           <Card className="p-8 shadow-2xl bg-white/10 backdrop-blur-2xl border border-white/20 relative overflow-hidden w-full max-w-md">
             <motion.div
               className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
@@ -116,7 +62,6 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
             />
 
             <div className="text-center mb-8 relative">
-              {/* Droplet logo & title */}
               <motion.div
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
@@ -135,28 +80,18 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
               <p className="text-sm text-white/80">Municipal Corporation Portal</p>
             </div>
 
-            {/* OTP success + inputs */}
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
               <div className="bg-green-500/20 border border-green-400/30 rounded-lg p-4 mb-2">
                 <p className="text-green-100 text-sm text-center">✅ OTP sent successfully to {otpTargetMasked}</p>
               </div>
 
-              {/* Error Alert */}
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="bg-red-500/20 border border-red-400/30 rounded-lg p-4"
-                >
-                  <p className="text-red-100 text-sm text-center">⚠️ {error}</p>
-                </motion.div>
-              )}
-
-              {/* No form, just a div */}
-              <div className="space-y-4">
+              {/* Form Action for verification */}
+              <form action={verifyOtpAction} className="space-y-4" onSubmit={() => setIsLoading(true)}>
                 <div className="relative">
                   <label className="block text-sm mb-3 text-cyan-100 font-medium text-center">Enter OTP</label>
                   <OtpInputBoxes onComplete={setOtpValue} />
+                  <input type="hidden" name="otp" value={otpValue} />
+                  <input type="hidden" name="query" value={lookupQuery} />
                   <div className="mt-3 flex items-center justify-center">
                     <OtpTimerAndResend initialSeconds={30} />
                   </div>
@@ -164,9 +99,8 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
                 </div>
 
                 <button
-                  type="button"
+                  type="submit"
                   disabled={otpValue.length !== 6 || isLoading}
-                  onClick={handleVerifyAndLogin}
                   className="w-full bg-gradient-to-r from-green-500 via-teal-500 to-emerald-500 text-white py-2.5 rounded-lg font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-xl transition-all"
                 >
                   {isLoading ? (
@@ -184,7 +118,7 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
                 <button type="button" onClick={handleChangeQuery} className="w-full text-white/70 hover:text-white hover:bg-white/10 py-2 rounded-lg transition-colors">
                   <ArrowLeft className="w-4 h-4 inline-block mr-2" /> Change Search Query
                 </button>
-              </div>
+              </form>
             </motion.div>
 
             <div className="mt-6 pt-6 border-t border-white/20">

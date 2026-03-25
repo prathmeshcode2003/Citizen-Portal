@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Waves, ArrowLeft, Loader2 } from 'lucide-react';
 import { verifyOtpAction } from '@/app/[locale]/water-tax/actions';
@@ -18,9 +19,19 @@ interface OtpVerificationServerProps {
  * This ensures the server-side session is properly updated.
  */
 export function OtpVerificationServer({ lookupQuery }: OtpVerificationServerProps) {
+    const searchParams = useSearchParams();
+    const initialErr = searchParams.get('err');
+    const initialMsg = searchParams.get('msg');
+    
     const [otpValue, setOtpValue] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(
+        initialErr === 'service_error' 
+            ? `Service Error: ${initialMsg || 'The search service failed to respond.'}` 
+            : initialErr === 'otp_invalid' 
+            ? 'Invalid OTP. Please try again.' 
+            : null
+    );
 
     const handleVerify = async () => {
         setError(null);

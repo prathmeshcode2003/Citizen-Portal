@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button, Card, Select, Checkbox, Badge } from "@/components/common";
+import { Button, Card, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Checkbox, Badge } from "@/components/common";
 import {
   Droplets,
   Home,
@@ -357,7 +357,7 @@ function DetailedConnectionCard({
           {/* Always show checkbox for payment selection */}
           <Checkbox
             checked={isSelected}
-            onChange={(checked: boolean) => handleConnectionCheck(id, checked)}
+            onCheckedChange={(checked: boolean) => handleConnectionCheck(id, checked)}
             className="data-[state=checked]:bg-green-500 bg-white border-2 border-gray-300"
           />
           <div className="flex-1">
@@ -838,7 +838,7 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
             <div className="flex items-center gap-2">
               <Checkbox
                 checked={userConnections.length > 0 && selectedConnections.length === userConnections.length}
-                onChange={(checked: boolean) => handleSelectAllConnections(checked)}
+                onCheckedChange={(checked: boolean) => handleSelectAllConnections(checked)}
               />
               <label
                 htmlFor="select-all"
@@ -919,16 +919,20 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
               <div className="w-full sm:w-[180px] lg:w-[210px] flex-shrink-0">
                 <Select
                   value={selectedUsageConnection}
-                  onChange={setSelectedUsageConnection}
-                  className="w-full"
-                  options={[
-                    { label: "All Connections", value: "all" },
-                    ...userConnections.map((conn: any) => ({
-                      label: `${conn.consumerNo || conn.consumerNumber || conn.consumerID || conn.id} - ${conn.addressEnglish || conn.address || ""}`,
-                      value: conn.id
-                    }))
-                  ]}
-                />
+                  onValueChange={setSelectedUsageConnection}
+                >
+                  <SelectTrigger className="w-full h-10">
+                    <SelectValue placeholder="Select Connection" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white z-[100]">
+                    <SelectItem value="all">All Connections</SelectItem>
+                    {userConnections.map((c: any) => (
+                      <SelectItem key={c.id || c.consumerNo} value={c.id || c.consumerNo}>
+                        {c.consumerNo || c.consumerNumber || c.id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
