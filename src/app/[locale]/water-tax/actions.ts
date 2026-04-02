@@ -15,6 +15,7 @@ import type {
   CitizenLookupKind,
   WaterConnectionSummary,
 } from "@/types/water-tax.types";
+import { ApiResponse } from "@/types/common.types";
 
 import { searchConsumer } from "@/services/waterConsumerService";
 import { 
@@ -22,7 +23,7 @@ import {
   createMeterReading,
   type CreateMeterReadingRequest,
 } from "@/services/meterReadingService";
-import { submitGrievance } from "@/services/trackingService";
+import { masterService } from "@/services/master.service";
 
 /* ============================================================
    Constants & Helpers
@@ -301,22 +302,113 @@ export async function submitMeterReadingAction(data: CreateMeterReadingRequest) 
 /**
  * Server Action to submit a new grievance.
  */
-export async function submitGrievanceAction(grievanceData: any) {
+export async function submitGrievanceAction(grievanceData: any): Promise<ApiResponse<{id: string}>> {
   try {
     if (process.env.NODE_ENV === 'development') {
       process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
     }
 
-    console.log(`📝 [submitGrievanceAction] Submitting grievance...`);
-    const result = await submitGrievance(grievanceData);
-    
-    return { 
-      success: result.success, 
-      id: result.id, 
-      error: result.error 
+    console.log(`📝 [submitGrievanceAction] Submitting grievance to ApplicationMast...`);
+    // Map the internal structure to what the API project likely expects
+    const apiPayload = {
+        applicationCode: grievanceData.applicationType || "GRIEVANCE",
+        applicationName: "Grievance - " + (grievanceData.selectedConsumer?.name || "Citizen"),
+        description: grievanceData.reason,
+        isActive: true,
+        // Add other fields as potentially expected by the backend
+        metadata: JSON.stringify(grievanceData)
     };
+    
+    const result = await masterService.createApplicationMast(apiPayload);
+    
+    revalidatePath("/water-tax/citizen");
+    if (result.success && result.data) {
+        return { success: true, data: { id: result.data.id?.toString() || "GRV-" + Date.now() } };
+    }
+    return { success: false, error: result.error || "Failed to submit grievance" };
   } catch (error: any) {
     console.error("❌ [submitGrievanceAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to get all application mast records.
+ */
+export async function getAllApplicationMastAction(): Promise<ApiResponse<any[]>> {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    return await masterService.getAllApplicationMast();
+  } catch (error: any) {
+    console.error("❌ [getAllApplicationMastAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to create a new application mast record.
+ */
+export async function createApplicationMastAction(data: any): Promise<ApiResponse<any>> {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    const result = await masterService.createApplicationMast(data);
+    revalidatePath("/water-tax/citizen");
+    return result;
+  } catch (error: any) {
+    console.error("❌ [createApplicationMastAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to get an application mast record by ID.
+ */
+export async function getApplicationMastByIdAction(id: number | string): Promise<ApiResponse<any>> {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    return await masterService.getApplicationMastById(id);
+  } catch (error: any) {
+    console.error("❌ [getApplicationMastByIdAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to update an application mast record.
+ */
+export async function updateApplicationMastAction(id: number | string, data: any): Promise<ApiResponse<any>> {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    const result = await masterService.updateApplicationMast(id, data);
+    revalidatePath("/water-tax/citizen");
+    return result;
+  } catch (error: any) {
+    console.error("❌ [updateApplicationMastAction] Failed:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Server Action to delete an application mast record.
+ */
+export async function deleteApplicationMastAction(id: number | string): Promise<ApiResponse<void>> {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    }
+    const result = await masterService.deleteApplicationMast(id);
+    revalidatePath("/water-tax/citizen");
+    return result;
+  } catch (error: any) {
+    console.error("❌ [deleteApplicationMastAction] Failed:", error.message);
     return { success: false, error: error.message };
   }
 }

@@ -15,6 +15,8 @@ import {
 import { TrackStatus } from "@/components/modules/water-tax/screens/shared/TrackStatus";
 import { NewGrievanceForm } from "./NewGrievanceForm";
 import { GrievancesMobileView } from "./GrievancesMobileView";
+import { getAllApplicationMastAction } from "@/app/[locale]/water-tax/actions";
+import { useEffect } from "react";
 
 
 interface GrievancesScreenProps {
@@ -80,140 +82,50 @@ export function GrievancesScreen({ onNavigate, grievances: propGrievances, user 
   const [showTrackDialog, setShowTrackDialog] = useState(false);
   const [selectedTrackingId, setSelectedTrackingId] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const [grievanceData, setGrievanceData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Use prop grievances if provided, otherwise fallback to mock data
-  const grievances = propGrievances || [
-    {
-      id: "GRV-2026-023",
-      connectionId: "CON-2026-001",
-      connectionType: "Commercial",
-      connectionCategory: "Meter",
-      propertyNo: "PROP-2026-001",
-      category: "Billing Issue",
-      subject: "Incorrect meter reading in bill",
-      description:
-        "The meter reading shown in last month bill is incorrect. Actual reading is 1200 but bill shows 1350.",
-      status: "In Progress",
-      priority: "High",
-      submittedDate: "Jan 2, 2026",
-      lastUpdate: "Jan 5, 2026",
-      assignedTo: "Officer - Priya Sharma",
-      updates: [
-        {
-          date: "Jan 5, 2026",
-          by: "Priya Sharma",
-          message:
-            "We have verified your complaint and found the discrepancy. A field officer will visit your property for meter verification within 2 days.",
-        },
-        {
-          date: "Jan 3, 2026",
-          by: "System",
-          message: "Grievance assigned to Water Tax Officer - Ward 5",
-        },
-        {
-          date: "Jan 2, 2026",
-          by: "Rajesh Kumar",
-          message: "Grievance submitted",
-        },
-      ],
-      expectedResolution: "Jan 12, 2026",
-    },
-    {
-      id: "GRV-2025-018",
-      connectionId: "CON-2026-002",
-      connectionType: "Domestic",
-      connectionCategory: "Non-Meter",
-      propertyNo: "PROP-2026-001",
-      category: "Water Supply",
-      subject: "Low water pressure",
-      description:
-        "Water pressure is very low during morning hours (6 AM to 9 AM). Unable to fill overhead tank.",
-      status: "Resolved",
-      priority: "Medium",
-      submittedDate: "Dec 25, 2025",
-      lastUpdate: "Dec 29, 2025",
-      assignedTo: "Officer - Amit Patel",
-      resolvedDate: "Dec 29, 2025",
-      resolution:
-        "Main pipeline pressure issue was identified and fixed. Water pressure has been restored to normal levels.",
-      updates: [
-        {
-          date: "Dec 29, 2025",
-          by: "Amit Patel",
-          message:
-            "Issue resolved. Main pipeline pressure adjusted. Please check and confirm.",
-        },
-        {
-          date: "Dec 27, 2025",
-          by: "Amit Patel",
-          message:
-            "Field inspection completed. Issue identified in main pipeline pressure. Maintenance scheduled for Dec 29.",
-        },
-        {
-          date: "Dec 25, 2025",
-          by: "System",
-          message: "Grievance assigned to Water Supply Officer - Ward 8",
-        },
-        {
-          date: "Dec 25, 2025",
-          by: "Rajesh Kumar",
-          message: "Grievance submitted",
-        },
-      ],
-    },
-    {
-      id: "GRV-2025-015",
-      connectionId: "CON-2026-001",
-      connectionType: "Commercial",
-      connectionCategory: "Meter",
-      propertyNo: "PROP-2026-001",
-      category: "Connection",
-      subject: "Water leakage at meter point",
-      description:
-        "There is continuous water leakage at the meter connection point. Water is being wasted.",
-      status: "Resolved",
-      priority: "High",
-      submittedDate: "Dec 20, 2025",
-      lastUpdate: "Dec 23, 2025",
-      assignedTo: "Officer - Priya Sharma",
-      resolvedDate: "Dec 22, 2025",
-      resolution:
-        "Meter connection replaced. Leakage stopped. No charges for wasted water.",
-      updates: [
-        {
-          date: "Dec 23, 2025",
-          by: "System",
-          message: "Grievance closed after confirmation",
-        },
-        {
-          date: "Dec 22, 2025",
-          by: "Priya Sharma",
-          message: "Meter connection replaced. Issue resolved. Please verify.",
-        },
-        {
-          date: "Dec 21, 2025",
-          by: "Priya Sharma",
-          message: "Field team dispatched for immediate repair",
-        },
-        {
-          date: "Dec 20, 2025",
-          by: "System",
-          message: "Grievance marked as urgent and assigned",
-        },
-        {
-          date: "Dec 20, 2025",
-          by: "Rajesh Kumar",
-          message: "Grievance submitted",
-        },
-      ],
-    },
-  ];
+  useEffect(() => {
+    const fetchGrievanceData = async () => {
+      try {
+        setIsLoading(true);
+        const result = await getAllApplicationMastAction();
+        if (result.success && result.data) {
+          // Map API data to the structure the UI expects
+          const rawData = result.data;
+          const arrayData = Array.isArray(rawData) ? rawData : [rawData];
+          
+          const mappedData = arrayData.map((item: any) => ({
+            ...item,
+            id: item.id?.toString() || item.applicationCode || "N/A",
+            subject: item.applicationName || "No Title",
+            category: item.applicationCode || "Grievance",
+            status: item.status || "Open",
+            priority: item.priority || "Medium",
+            submittedDate: item.submittedDate || new Date().toLocaleDateString(),
+            description: item.description || "",
+          }));
+          
+          setGrievanceData(mappedData);
+        }
+      } catch (error) {
+        console.error("Failed to fetch grievances:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchGrievanceData();
+  }, []);
+
+  // Use prop grievances if provided, otherwise fetched data
+  const grievances = (propGrievances || grievanceData || []) as any[];
 
   const filteredGrievances = grievances.filter(
     (grv) =>
-      grv.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      grv.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      grv.category.toLowerCase().includes(searchQuery.toLowerCase())
+      grv.id?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
+      grv.subject?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
+      grv.category?.toLowerCase()?.includes(searchQuery.toLowerCase())
   );
 
   const openGrievances = filteredGrievances.filter(
@@ -239,7 +151,7 @@ export function GrievancesScreen({ onNavigate, grievances: propGrievances, user 
     <>
       {/* Mobile View - Show on screens < 1024px */}
       <div className="lg:hidden">
-        <GrievancesMobileView onNavigate={onNavigate} />
+        <GrievancesMobileView onNavigate={onNavigate} grievances={grievances} />
       </div>
 
       {/* Desktop View - Show on screens >= 1024px */}
@@ -617,7 +529,7 @@ export function GrievancesScreen({ onNavigate, grievances: propGrievances, user 
             </Card>
           </div>
 
-          {filteredGrievances.length === 0 && (
+          {(filteredGrievances.length === 0 && !isLoading) && (
             <Card className="p-12 text-center shadow-lg border-0 bg-white/80 backdrop-blur-sm mt-4">
               <MessageSquare className="w-16 h-16 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg text-gray-900 mb-2">

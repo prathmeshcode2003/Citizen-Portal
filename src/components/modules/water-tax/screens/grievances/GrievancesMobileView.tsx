@@ -22,6 +22,7 @@ import { toast } from "sonner";
 interface GrievancesMobileViewProps {
     onNavigate: (screen: string) => void;
     user?: any;
+    grievances?: any[];
 }
 
 type GrievanceStatus = "Open" | "In Progress" | "Resolved" | "Rejected";
@@ -29,44 +30,20 @@ type GrievancePriority = "High" | "Medium" | "Low";
 
 interface Grievance {
     id: string;
-    ticketNo: string;
+    ticketNo?: string;
     subject: string;
     category: string;
     description: string;
-    status: GrievanceStatus;
-    priority: GrievancePriority;
-    dateSubmitted: string;
+    status: string;
+    priority: string;
+    dateSubmitted?: string;
+    submittedDate?: string;
     lastUpdate: string;
     response?: string;
 }
 
-const mockGrievances: Grievance[] = [
-    {
-        id: "1",
-        ticketNo: "GRV-2024-001",
-        subject: "Water Supply Issue",
-        category: "Supply",
-        description: "No water supply for the last 3 days in our area",
-        status: "In Progress",
-        priority: "High",
-        dateSubmitted: "2024-02-08",
-        lastUpdate: "2024-02-09",
-        response: "Team has been dispatched to check the main pipeline",
-    },
-    {
-        id: "2",
-        ticketNo: "GRV-2024-002",
-        subject: "Bill Discrepancy",
-        category: "Billing",
-        description: "Incorrect bill amount charged this month",
-        status: "Open",
-        priority: "Medium",
-        dateSubmitted: "2024-02-10",
-        lastUpdate: "2024-02-10",
-    },
-];
 
-export function GrievancesMobileView({ onNavigate: _onNavigate, user }: GrievancesMobileViewProps) {
+export function GrievancesMobileView({ onNavigate: _onNavigate, user, grievances = [] }: GrievancesMobileViewProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [filterStatus, setFilterStatus] = useState<string>("All");
     const [showNewGrievance, setShowNewGrievance] = useState(false);
@@ -109,10 +86,10 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
         }
     };
 
-    const filteredGrievances = mockGrievances.filter((g) => {
+    const filteredGrievances = grievances.filter((g) => {
         const matchesSearch =
             g.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            g.ticketNo.toLowerCase().includes(searchQuery.toLowerCase());
+            g.id.toLowerCase().includes(searchQuery.toLowerCase());
         const matchesFilter = filterStatus === "All" || g.status === filterStatus;
         return matchesSearch && matchesFilter;
     });
@@ -175,10 +152,10 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                 {/* Stats */}
                 <div className="grid grid-cols-4 gap-2">
                     {[
-                        { label: "Total", value: mockGrievances.length, color: "bg-blue-500" },
-                        { label: "Open", value: mockGrievances.filter((g) => g.status === "Open").length, color: "bg-yellow-500" },
-                        { label: "Progress", value: mockGrievances.filter((g) => g.status === "In Progress").length, color: "bg-orange-500" },
-                        { label: "Resolved", value: mockGrievances.filter((g) => g.status === "Resolved").length, color: "bg-green-500" },
+                        { label: "Total", value: grievances.length, color: "bg-blue-500" },
+                        { label: "Open", value: grievances.filter((g) => g.status === "Open" || g.status === "In Progress").length, color: "bg-yellow-500" },
+                        { label: "Resolved", value: grievances.filter((g) => g.status === "Resolved").length, color: "bg-green-500" },
+                        { label: "Rejected", value: grievances.filter((g) => g.status === "Rejected").length, color: "bg-gray-500" },
                     ].map((stat) => (
                         <Card key={stat.label} className="p-2 text-center border-0 shadow-sm">
                             <div className={`${stat.color} text-white text-xl font-bold rounded-md py-1 mb-1`}>
@@ -212,15 +189,15 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                                     <div className="flex items-start justify-between mb-2">
                                         <div className="flex-1">
                                             <div className="flex items-center gap-2 mb-1">
-                                                <span className="text-xs font-bold text-gray-500">{grievance.ticketNo}</span>
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityColor(grievance.priority)}`}>
+                                                <span className="text-xs font-bold text-gray-500">{grievance.id}</span>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityColor(grievance.priority as any)}`}>
                                                     {grievance.priority}
                                                 </span>
                                             </div>
                                             <h3 className="text-sm font-bold text-gray-900 mb-1 line-clamp-1">{grievance.subject}</h3>
                                         </div>
-                                        <div className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 ${getStatusColor(grievance.status)}`}>
-                                            {getStatusIcon(grievance.status)}
+                                        <div className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 ${getStatusColor(grievance.status as any)}`}>
+                                            {getStatusIcon(grievance.status as any)}
                                             <span className="text-[10px]">{grievance.status}</span>
                                         </div>
                                     </div>
@@ -233,7 +210,7 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                                         <div className="flex items-center gap-3">
                                             <div className="flex items-center gap-1">
                                                 <Calendar className="w-3 h-3" />
-                                                <span>{new Date(grievance.dateSubmitted).toLocaleDateString()}</span>
+                                                <span>{grievance.submittedDate || grievance.dateSubmitted}</span>
                                             </div>
                                             <div className="flex items-center gap-1">
                                                 <FileText className="w-3 h-3" />
@@ -286,7 +263,7 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <h2 className="text-lg font-bold mb-1">Grievance Details</h2>
-                                        <p className="text-xs opacity-90">{selectedGrievance.ticketNo}</p>
+                                        <p className="text-xs opacity-90">{selectedGrievance.id}</p>
                                     </div>
                                     <button
                                         onClick={() => setSelectedGrievance(null)}
@@ -301,11 +278,11 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                                 <div>
                                     <h3 className="text-base font-bold text-gray-900 mb-2">{selectedGrievance.subject}</h3>
                                     <div className="flex items-center gap-2">
-                                        <span className={`px-2 py-1 rounded-lg text-xs font-bold ${getStatusColor(selectedGrievance.status)} flex items-center gap-1`}>
-                                            {getStatusIcon(selectedGrievance.status)}
+                                        <span className={`px-2 py-1 rounded-lg text-xs font-bold ${getStatusColor(selectedGrievance.status as any)} flex items-center gap-1`}>
+                                            {getStatusIcon(selectedGrievance.status as any)}
                                             {selectedGrievance.status}
                                         </span>
-                                        <span className={`px-2 py-1 rounded-lg text-xs font-bold border ${getPriorityColor(selectedGrievance.priority)}`}>
+                                        <span className={`px-2 py-1 rounded-lg text-xs font-bold border ${getPriorityColor(selectedGrievance.priority as any)}`}>
                                             {selectedGrievance.priority} Priority
                                         </span>
                                     </div>
@@ -324,7 +301,7 @@ export function GrievancesMobileView({ onNavigate: _onNavigate, user }: Grievanc
                                     <div>
                                         <p className="text-xs text-gray-500 font-medium mb-1">Date Submitted</p>
                                         <p className="text-sm text-gray-900 font-semibold">
-                                            {new Date(selectedGrievance.dateSubmitted).toLocaleDateString()}
+                                            {selectedGrievance.submittedDate || selectedGrievance.dateSubmitted}
                                         </p>
                                     </div>
                                 </div>

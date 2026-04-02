@@ -24,7 +24,8 @@ import {
 import { toast } from "sonner";
 import { 
   refreshConnectionsAction, 
-  submitGrievanceAction 
+  submitGrievanceAction,
+  getAllApplicationMastAction,
 } from "@/app/[locale]/water-tax/actions";
 
 interface NewGrievanceFormProps {
@@ -43,6 +44,8 @@ export function NewGrievanceForm({
   const [availableConnections, setAvailableConnections] = useState<any[]>([]);
   const [isLoadingConnections, setIsLoadingConnections] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [applicationTypes, setApplicationTypes] = useState<any[]>([]);
+  const [isLoadingTypes, setIsLoadingTypes] = useState(false);
 
   // Fetch connections from API
   useEffect(() => {
@@ -77,6 +80,32 @@ export function NewGrievanceForm({
 
     fetchConnections();
   }, [open, user]);
+
+  // Fetch application types from ApplicationMast
+  useEffect(() => {
+    const fetchTypes = async () => {
+      try {
+        setIsLoadingTypes(true);
+        const result = await getAllApplicationMastAction();
+        if (result.success && result.data) {
+          const rawData = result.data;
+          const arrayData = Array.isArray(rawData) ? rawData : [rawData];
+          // Map fields to ensure consistency and unique IDs
+          const mappedTypes = arrayData.map((type: any, index: number) => ({
+            ...type,
+            id: type.id || type.applicationCode || `type-${index}`,
+            applicationName: type.applicationName || type.applicationCode || "Unknown Type"
+          }));
+          setApplicationTypes(mappedTypes);
+        }
+      } catch (error) {
+        console.error("Error fetching application types:", error);
+      } finally {
+        setIsLoadingTypes(false);
+      }
+    };
+    fetchTypes();
+  }, [open]);
 
   const [selectedConnectionId, setSelectedConnectionId] = useState("");
   const [selectedConsumer, setSelectedConsumer] = useState<any>(null);
@@ -160,14 +189,14 @@ export function NewGrievanceForm({
         documentUploads
       });
 
-      if (response.success && response.id) {
-        setGrievanceNumber(response.id);
-        toast.success(`Grievance submitted successfully! ID: ${response.id}`);
+      if (response.success && response.data?.id) {
+        setGrievanceNumber(response.data.id);
+        toast.success(`Grievance submitted successfully! ID: ${response.data.id}`);
         setShowSuccessDialog(true);
 
         if (onSubmit) {
           onSubmit({
-            grievanceNumber: response.id,
+            grievanceNumber: response.data.id,
             applicationType,
             applicationDate,
             reason,
@@ -524,12 +553,17 @@ export function NewGrievanceForm({
                         className="h-8 sm:h-9 text-xs sm:text-sm border-2 border-purple-300/60 focus:border-purple-500 rounded-lg sm:rounded-xl w-full px-2 sm:px-3"
                       >
                         <option value="">Select type</option>
-                        <option value="billing-issue">💰 Billing Issue</option>
-                        <option value="water-supply">💧 Water Supply</option>
-                        <option value="connection-issue">🔧 Connection Issue</option>
-                        <option value="meter-issue">⚙️ Meter Issue</option>
-                        <option value="leakage">🚰 Leakage</option>
-                        <option value="other">📝 Other</option>
+                        {isLoadingTypes ? (
+                          <option disabled>Loading types...</option>
+                        ) : applicationTypes && applicationTypes.length > 0 ? (
+                          applicationTypes.map((type: any) => (
+                            <option key={type.id.toString()} value={type.applicationCode || type.id}>
+                              {type.applicationName}
+                            </option>
+                          ))
+                        ) : (
+                          <option disabled>No application types available</option>
+                        )}
                       </select>
                     </div>
                     <div className="lg:col-span-2">
