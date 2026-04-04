@@ -8,8 +8,6 @@ import {
   FileText, 
   Camera, 
   Calculator,
-  Menu,
-  X,
 } from 'lucide-react';
 
 interface Hub {

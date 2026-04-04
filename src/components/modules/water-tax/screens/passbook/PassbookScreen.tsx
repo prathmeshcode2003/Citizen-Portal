@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Download,
@@ -9,26 +9,17 @@ import {
   ChevronDown,
   ChevronUp,
   BookOpen,
-  Calendar,
-  IndianRupee,
-  User,
   Building2,
-  MapPin,
   Droplets,
   Filter,
   X,
   CheckCircle,
-  AlertCircle,
-  TrendingUp,
-  TrendingDown,
   Info,
   FileSpreadsheet,
   Search,
-  Wallet,
 } from "lucide-react";
 import { Button, Card, Input } from "@/components/common";
 import { toast } from "sonner";
-import { searchConsumer } from "@/services/waterConsumerService"; // adjust import path if needed
 import { PassbookMobileView } from "./PassbookMobileView";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -37,7 +28,6 @@ import * as XLSX from "xlsx";
 
 interface PassbookScreenProps {
   user: any;
-  onNavigate: (screen: string) => void;
 }
 
 interface Transaction {
@@ -105,7 +95,7 @@ const translateToEnglish = (text: string | null | undefined): string => {
   return text.replace(/[^\x00-\x7F]/g, "").trim() || text;
 };
 
-export function PassbookScreen({ user, onNavigate }: PassbookScreenProps) {
+export function PassbookScreen({ user }: PassbookScreenProps) {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showDetailDrawer, setShowDetailDrawer] = useState(false);
@@ -125,7 +115,7 @@ export function PassbookScreen({ user, onNavigate }: PassbookScreenProps) {
     connections[0]?.consumerID?.toString() || ""
   );
   const consumerData = connections.find(
-    (conn) => conn.consumerID?.toString() === selectedConnection
+    (conn: any) => conn.consumerID?.toString() === selectedConnection
   );
 
   // For propertyData, use from consumerData if available
@@ -227,9 +217,6 @@ export function PassbookScreen({ user, onNavigate }: PassbookScreenProps) {
     },
   ]);
 
-  const totalPrincipal = transactions.reduce((sum, t) => sum + t.principalAmount, 0);
-  const totalInterest = transactions.reduce((sum, t) => sum + t.interestAmount, 0);
-  const netPayable = consumerData?.totalOutstanding;
 
   const handleApplyFilter = () => {
     // TODO: API Integration - Apply filters and fetch filtered data
@@ -637,7 +624,7 @@ export function PassbookScreen({ user, onNavigate }: PassbookScreenProps) {
                         }}
                         className="w-full sm:w-[240px] h-8 sm:h-10 px-2 sm:px-3 border-2 border-purple-400 bg-gradient-to-r from-purple-50 to-pink-50 hover:border-purple-500 transition-all shadow-sm rounded-md text-xs sm:text-sm font-semibold"
                       >
-                        {connections.map((conn) => (
+                        {connections.map((conn: any) => (
 
                           <option key={conn.consumerID} value={conn.consumerID}>
                             {conn.consumerNo} | {translateToEnglish(conn.connectionTypeName || conn.type)} | {translateToEnglish(conn.connectionCategoryName || conn.categoryName || conn.category)}

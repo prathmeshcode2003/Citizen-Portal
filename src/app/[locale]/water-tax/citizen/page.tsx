@@ -72,7 +72,7 @@ export default async function WaterTaxCitizenPage({
     if (!mobileNo && session.connections && session.connections.length > 0) {
       // Find first connection with a mobile number
       const connWithMobile = session.connections.find((c: any) => c.mobileNumber || c.mobile || c.phoneNumber);
-      mobileNo = connWithMobile?.mobileNumber || connWithMobile?.mobile || connWithMobile?.phoneNumber || null;
+      mobileNo = (connWithMobile as any)?.mobileNumber || (connWithMobile as any)?.mobile || (connWithMobile as any)?.phoneNumber || null;
     }
 
     console.log('📱 Extracting mobile number:', {
@@ -118,7 +118,6 @@ export default async function WaterTaxCitizenPage({
       return (
         <OtpScreenSSR
           otpTargetMasked={session?.otpTargetMasked || 'your registered contact'}
-          lookupQuery={session?.lookupQuery}
         />
       );
 

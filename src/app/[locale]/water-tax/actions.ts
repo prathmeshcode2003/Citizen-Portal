@@ -33,9 +33,7 @@ const SESSION_COOKIE = "wt_citizen_session_id";
 
 const sessions = new Map<string, CitizenAuthSession>();
 
-function nowIso() {
-  return new Date().toISOString();
-}
+
 
 function addMinutesIso(minutes: number) {
   return new Date(Date.now() + minutes * 60_000).toISOString();
@@ -74,19 +72,7 @@ async function getSessionIdFromCookie(): Promise<string | null> {
    API Fetch (kept as-is)
 ============================================================ */
 
-async function fetchConnectionsFromApi(
-  query: string,
-  kind: CitizenLookupKind
-): Promise<WaterConnectionSummary[]> {
-  try {
-    // const result = await fetchConsumerData(query);
-    // if (result?.error) return [];
-    // return result?.data ?? [];
-    return [];
-  } catch {
-    return [];
-  }
-}
+
 
 /* ============================================================
    Landing Page Data

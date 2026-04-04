@@ -9,7 +9,7 @@ import {
   Sparkles,
   Loader2,
 } from "lucide-react";
-import { Button, Card, Input } from "@/components/common";
+import { Button, Input } from "@/components/common";
 import { toast } from "sonner";
 import { BillCalculatorMobileView } from "./BillCalculatorMobileView";
 interface BillCalculatorScreenProps {

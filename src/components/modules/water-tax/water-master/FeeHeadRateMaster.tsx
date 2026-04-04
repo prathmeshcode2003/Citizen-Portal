@@ -34,10 +34,10 @@ const NewConnectionBillingMaster = ({
     const t = wtisEn;
 
     // Local state for Master Data
-    const [feeHeads, setFeeHeads] = useState<FeeHead[]>(initialFeeHeads);
-    const [feeHeadRates, setFeeHeadRates] = useState<FeeHeadRate[]>(initialFeeHeadRates);
+    const [feeHeads] = useState<FeeHead[]>(initialFeeHeads);
+    const [feeHeadRates] = useState<FeeHeadRate[]>(initialFeeHeadRates);
     const [searchQuery, setSearchQuery] = useState('');
-    const [loadingRates, setLoadingRates] = useState(false);
+    const [loadingRates] = useState(false);
 
     // Modal state for Fee Heads
     const [modalFeeHeads, setModalFeeHeads] = useState<FeeHead[]>([]);

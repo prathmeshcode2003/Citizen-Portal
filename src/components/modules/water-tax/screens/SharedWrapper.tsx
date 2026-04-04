@@ -8,7 +8,6 @@ import { MeterReadingScreen } from "@/components/modules/water-tax/screens/meter
 import { BillCalculatorScreen } from "@/components/modules/water-tax/screens/bill-calculator/BillCalculatorScreen";
 import { JalmitraChatbot } from "@/components/modules/water-tax/screens/chatbot/JalmitraChatbot";
 import CivicRibbon from "@/components/modules/water-tax/screens/shared/CivicRibbon";
-import { clearCitizenSession } from "@/app/[locale]/water-tax/actions";
 
 export interface SharedWrapperProps {
   screen: "dashboard" | "grievances" | "passbook" | "submitReading" | "calculator";
@@ -25,41 +24,6 @@ export interface SharedWrapperProps {
  */
 export function SharedWrapper({ screen, user }: SharedWrapperProps) {
   const router = useRouter();
-
-  // ---- Comprehensive logout handler ----
-  const handleLogout = async () => {
-    try {
-      // 1. Clear ALL sessionStorage keys related to water tax
-      if (typeof window !== "undefined") {
-        window.sessionStorage.removeItem("waterTaxConsumers");
-        window.sessionStorage.removeItem("waterTaxSelectedConsumer");
-        window.sessionStorage.removeItem("waterTaxSession");
-        window.sessionStorage.removeItem("waterTaxOtpQuery");
-      }
-
-      // 2. Clear the session cookie from the browser
-      if (typeof document !== "undefined") {
-        document.cookie = "wt_citizen_session_id=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        document.cookie = "waterTaxOtp=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        document.cookie = "waterTaxOtpQuery=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-      }
-
-      // 3. Call the server action to destroy the server-side session
-      try {
-        await clearCitizenSession();
-      } catch {
-        // clearCitizenSession does a redirect itself, but if it fails
-        // we fall through to the manual redirect below
-      }
-    } catch (error) {
-      console.error("Logout error:", error);
-    }
-
-    // 4. Hard redirect to login page (full page reload to clear any cached state)
-    if (typeof window !== "undefined") {
-      window.location.href = "/water-tax/citizen?view=login";
-    }
-  };
 
   // ---- Shared navigation handler ----
   const handleNavigate = (targetScreen: string) => {
@@ -83,8 +47,6 @@ export function SharedWrapper({ screen, user }: SharedWrapperProps) {
         return (
           <DashboardScreen
             user={user}
-            onLogout={handleLogout}
-            onNavigate={handleNavigate}
           />
         );
 
@@ -93,11 +55,11 @@ export function SharedWrapper({ screen, user }: SharedWrapperProps) {
 
       case "passbook":
         if (!user) return <NoDataFallback screenName="Passbook" />;
-        return <PassbookScreen user={user} onNavigate={handleNavigate} />;
+        return <PassbookScreen user={user} />;
 
       case "submitReading":
         if (!user) return <NoDataFallback screenName="Submit Meter Reading" />;
-        return <MeterReadingScreen onNavigate={handleNavigate} user={user} />;
+        return <MeterReadingScreen user={user} />;
 
       case "calculator":
         return <BillCalculatorScreen onNavigate={handleNavigate} />;
@@ -122,7 +84,6 @@ export function SharedWrapper({ screen, user }: SharedWrapperProps) {
  * Prevents blank screens by displaying a friendly message.
  */
 function NoDataFallback({ screenName }: { screenName: string }) {
-  const router = useRouter();
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] p-8">

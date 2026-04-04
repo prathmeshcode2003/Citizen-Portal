@@ -8,9 +8,6 @@ import { verifyOtpAction } from '@/app/[locale]/water-tax/actions';
 import { OtpInputBoxes } from '../../../OtpInputBoxes';
 import { OtpTimerAndResend } from '../../../OtpTimerAndResend';
 
-interface OtpVerificationServerProps {
-    lookupQuery?: string;
-}
 
 /**
  * OtpVerificationServer - Client Component
@@ -18,7 +15,7 @@ interface OtpVerificationServerProps {
  * Handles OTP input and uses server action for verification.
  * This ensures the server-side session is properly updated.
  */
-export function OtpVerificationServer({ lookupQuery }: OtpVerificationServerProps) {
+export function OtpVerificationServer() {
     const searchParams = useSearchParams();
     const initialErr = searchParams.get('err');
     const initialMsg = searchParams.get('msg');

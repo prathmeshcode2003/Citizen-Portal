@@ -47,7 +47,6 @@ export function MeterReadingMobileView({
     onConnectionSelect,
     readingHistory,
     isLoading = false,
-    error = null,
     actualPreviousReading = 0,
     actualPreviousReadingDate = "",
     onReadingSubmitted,

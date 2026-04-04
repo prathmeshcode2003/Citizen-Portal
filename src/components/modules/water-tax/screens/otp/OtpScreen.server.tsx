@@ -18,10 +18,9 @@ import { AnimatedLogo, OtpSuccessBanner, OtpVerificationServer } from '@/compone
 
 interface OtpScreenSSRProps {
     otpTargetMasked: string;
-    lookupQuery?: string; // The original search query (mobile/consumer/property)
 }
 
-export function OtpScreenSSR({ otpTargetMasked, lookupQuery }: OtpScreenSSRProps) {
+export function OtpScreenSSR({ otpTargetMasked }: OtpScreenSSRProps) {
     return (
         <section className="relative w-full h-full min-h-0 flex flex-col justify-center items-center overflow-hidden">
             {/* Layered background - Aqua theme */}
@@ -71,7 +70,7 @@ export function OtpScreenSSR({ otpTargetMasked, lookupQuery }: OtpScreenSSRProps
                         <OtpSuccessBanner otpTargetMasked={otpTargetMasked} />
 
                         {/* Client Island: OTP Verification Form - Now uses server action */}
-                        <OtpVerificationServer lookupQuery={lookupQuery} />
+                        <OtpVerificationServer />
 
                         {/* Footer Links */}
                         <div className="mt-5 sm:mt-6 pt-5 sm:pt-6 border-t border-white/20">

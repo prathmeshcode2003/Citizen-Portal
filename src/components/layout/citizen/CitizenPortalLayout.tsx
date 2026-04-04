@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { WaterPortalBranding } from "@/types/water-tax.types";
 import { Badge, Button, Popover, PopoverTrigger, PopoverContent, Avatar, AvatarFallback } from "@/components/common";
-import { Droplets, Phone, Bell, X, Clock, ArrowRight, LogOut, Building, MapPin, User, Mail } from "lucide-react";
+import { Droplets, Phone, LogOut, Building, MapPin, User, Mail } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
 export function CitizenPortalLayout({
   branding,
@@ -38,10 +38,6 @@ export function CitizenPortalLayout({
     email: "",
   };
 
-  // Notification handlers (static, no API)
-  const markAllAsRead = () => { };
-  const deleteNotification = (_id: string) => { };
-  const handleNotificationClick = (_notification: any) => { };
 
   // ---- Reactive isLoggedIn state ----
   // Use state so the header re-renders when session is cleared
@@ -284,7 +280,7 @@ export function CitizenPortalLayout({
         <div className="w-full px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Badge variant={branding.systemStatus === "Aqua" ? "success" : "destructive"}>
+              <Badge variant={branding.systemStatus === "Aqua" ? "default" : "destructive"}>
                 {branding.systemStatus}
               </Badge>
             </div>

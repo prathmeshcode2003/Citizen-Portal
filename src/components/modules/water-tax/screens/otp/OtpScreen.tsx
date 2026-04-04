@@ -133,3 +133,5 @@ export function OtpScreen({ otpTargetMasked, lookupQuery }: OtpScreenProps) {
     </section>
   );
 }
+
+export default OtpScreen;

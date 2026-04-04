@@ -74,7 +74,7 @@ export function ConnectionCard({
                     <Checkbox
                         id={`conn-${id}`}
                         checked={isSelected}
-                        onChange={(checked: boolean) => onSelect(checked)}
+                        onCheckedChange={(checked: boolean) => onSelect(checked)}
                         onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         className="data-[state=checked]:bg-green-500 bg-white border-2 border-gray-300 flex-shrink-0"
                     />
@@ -89,7 +89,7 @@ export function ConnectionCard({
                                         ? 'default'
                                         : connection.connectionTypeName === 'Commercial'
                                             ? 'secondary'
-                                            : 'warning'
+                                            : 'outline'
                                 }
                                 className="text-[10px] sm:text-xs"
                             >
@@ -98,7 +98,7 @@ export function ConnectionCard({
                             <Badge
                                 variant={
                                     status === 'Active' || connection.isActive
-                                        ? 'success'
+                                        ? 'default'
                                         : 'destructive'
                                 }
                                 className="text-[10px] sm:text-xs"

@@ -32,8 +32,6 @@ export function ConnectionsListWrapper(props: {
     connections: any[];
     propertyNumber: string;
 }) {
-    const router = useRouter();
-
     const handlePaySelected = (connectionIds: string[], totalAmount: number) => {
         console.log('Pay selected:', connectionIds, totalAmount);
         // TODO: Navigate to payment page

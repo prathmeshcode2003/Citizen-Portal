@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Button, Input, Checkbox, Drawer } from "@/components/common";
+import { Button, Checkbox, Drawer } from "@/components/common";
 import {
   Upload,
   ChevronLeft,
@@ -365,7 +365,7 @@ export function NewConnectionFormContent({
                 <div className="flex items-start gap-3">
                   <Checkbox
                     checked={declaration}
-                    onChange={(checked) => setDeclaration(checked as boolean)}
+                    onCheckedChange={(checked: boolean) => setDeclaration(checked)}
                     className="mt-0.5"
                   />
                   <label

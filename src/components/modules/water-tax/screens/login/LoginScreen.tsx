@@ -20,7 +20,7 @@ function SaveQueryToSession() {
   useEffect(() => {
     const form = document.querySelector('form[action]');
     if (!form) return;
-    const handler = (e: any) => {
+    const handler = () => {
       const input = form.querySelector('input[name="query"]') as HTMLInputElement;
       if (input && input.value) {
         sessionStorage.setItem('waterTaxOtpQuery', input.value);
@@ -114,7 +114,7 @@ export function LoginScreen({ error }: { error?: string }) {
 
                 {/* Server action: sending OTP will create a session and redirect to OTP view */}
                 <form action={sendOtpAction} className="space-y-3">
-                  <Input name="query" placeholder="Enter search query" variant="dark" required />
+                  <Input name="query" placeholder="Enter search query" required />
                   <div className="text-xs text-white/70">🔍 Enter your registered details</div>
                   <button
                     type="submit"
@@ -138,6 +138,8 @@ export function LoginScreen({ error }: { error?: string }) {
     </section>
   );
 }
+
+export default LoginScreen;
 
 /**
  * Small inline fallback icon to avoid adding a new dependency import

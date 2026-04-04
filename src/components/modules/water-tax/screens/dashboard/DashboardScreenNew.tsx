@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Button, Card, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Checkbox, Badge } from "@/components/common";
 import {
   Droplets,
@@ -27,62 +27,19 @@ import {
   Mail,
   Building,
 } from "lucide-react";
-import { clearCitizenSession } from "@/app/[locale]/water-tax/actions";
-import { useRouter } from "next/navigation";
 import { Drawer } from "@/components/common/Drawer";
 import { NewConnectionFormContent } from "@/components/modules/water-tax/screens/shared/NewConnectionForm";
 import { TrackStatus } from "@/components/modules/water-tax/screens/shared/TrackStatus";
 import { NewGrievanceForm } from "@/components/modules/water-tax/screens/grievances/NewGrievanceForm";
-import { BillCalculatorScreen } from "@/components/modules/water-tax/screens/bill-calculator/BillCalculatorScreen";
+
 import {
   PropertySelector,
   NewsMarquee,
   QuickActions
 } from "@/components/modules/water-tax/screens/shared/mostly";
 
-// Dummy components for tabs (replace with actual implementations)
-const MyConnections = () => <div>MyConnections Component</div>;
-const NewConnectionForm = () => <div>NewConnectionForm Component</div>;
-const PayBills = () => <div>PayBills Component</div>;
-const SubmitReading = () => <div>SubmitReading Component</div>;
-const WaterBillPassbook = ({ connections }: { connections: any[] }) => (
-  <div>
-    <h3 className="text-lg font-bold mb-2">Water Bill Passbook</h3>
-    {connections.length === 0 ? (
-      <div className="text-gray-400">No records found.</div>
-    ) : (
-      <table className="min-w-full bg-white border">
-        <thead>
-          <tr>
-            <th className="px-2 py-1 border">Consumer No</th>
-            <th className="px-2 py-1 border">Property No</th>
-            <th className="px-2 py-1 border">Bill Amount</th>
-            <th className="px-2 py-1 border">Due Date</th>
-            <th className="px-2 py-1 border">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {connections.map((conn: any) => (
-            <tr key={conn.id || conn.consumerID || conn.consumerNo}>
-              <td className="px-2 py-1 border">{conn.consumerNo || conn.consumerNumber || conn.consumerID || "N/A"}</td>
-              <td className="px-2 py-1 border">{conn.propertyNo || conn.propertyNumber || "N/A"}</td>
-              <td className="px-2 py-1 border">₹{(conn.billAmount || 0).toLocaleString()}</td>
-              <td className="px-2 py-1 border">{conn.dueDate || "N/A"}</td>
-              <td className="px-2 py-1 border">
-                {(conn.status || (conn.isActive ? "Active" : "Inactive"))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
-  </div>
-);
-const Grievances = () => <div>Grievances Component</div>;
-
-
 // Connection Details Drawer Component
-function ConnectionDetailsDrawer({ open, onClose, connection, property }: {
+function ConnectionDetailsDrawer({ open, onClose, connection }: {
   open: boolean;
   onClose: () => void;
   connection: any;
@@ -483,13 +440,11 @@ function DetailedConnectionCard({
 
 interface DashboardProps {
   user: any;
-  onLogout: () => void;
-  onNavigate: (screen: string) => void;
 }
 
-export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) {
+export function DashboardScreen({ user }: DashboardProps) {
   // State definitions
-  const [activeTab, setActiveTab] = useState("dashboard");
+
   const [currentProperty, setCurrentProperty] = useState<string>(() => {
     const initial = user?.selectedProperty || user?.propertyNumber;
     // If we have an initial value and it exists in our properties list, use it
@@ -504,18 +459,14 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
   });
   const [selectedConnections, setSelectedConnections] = useState<string[]>([]);
   const [selectedUsageConnection, setSelectedUsageConnection] = useState<string>("all");
-  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
-  const [paymentProcessing, setPaymentProcessing] = useState(false);
-  const [showCalculatorDialog, setShowCalculatorDialog] = useState(false);
+
   const [showNewConnectionDialog, setShowNewConnectionDialog] = useState(false);
   const [showTrackStatusDrawer, setShowTrackStatusDrawer] = useState(false);
   const [showNewGrievanceForm, setShowNewGrievanceForm] = useState(false);
   const [showConnectionDetailsDrawer, setShowConnectionDetailsDrawer] = useState(false);
   const [selectedConnectionForDetails, setSelectedConnectionForDetails] = useState<any>(null);
-  const [isBillHistoryOpen, setIsBillHistoryOpen] = useState(false);
-  const [isReceiptHistoryOpen, setIsReceiptHistoryOpen] = useState(false);
 
-  const router = useRouter();
+
 
   // Auto-select property if only one property exists
   useEffect(() => {
@@ -551,7 +502,6 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
   // Generate Recent Activity from Real Data
   const generateRecentActivity = () => {
     const activities: any[] = [];
-    const currentDate = new Date();
 
     // Add payment-related activities
     userConnections.forEach((conn: any, index: number) => {
@@ -742,7 +692,7 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
 
   // Select all logic: by default, select all payable connections on mount
   const handlePaySelected = () => {
-    setShowPaymentDialog(true);
+    console.log("Pay selected for connections:", selectedConnections);
   };
 
   // Handler for viewing connection details
@@ -808,7 +758,6 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
           icon={Activity}
           color="from-teal-500 to-emerald-500"
           trend="neutral"
-          onClick={() => setShowCalculatorDialog(true)}
         />
         <StatsCard
           title="Open Grievances"
@@ -817,7 +766,6 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
           icon={MessageSquare}
           color="from-purple-500 to-pink-500"
           trend="neutral"
-          onClick={() => setActiveTab("grievances")}
         />
       </div>
 
@@ -870,7 +818,6 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
                   </div>
                   <Button
                     onClick={handlePaySelected}
-                    disabled={paymentProcessing}
                     className=" text-green-600 hover:gray-100 h-8 text-xs px-3"
                   >
                     <CreditCard className="w-3 h-3 mr-1" />
@@ -1150,10 +1097,6 @@ export function DashboardScreen({ user, onLogout, onNavigate }: DashboardProps) 
           setSelectedConnectionForDetails(null);
         }}
         connection={selectedConnectionForDetails}
-        property={user.allProperties?.find((p: any) =>
-          p.propertyNumber === selectedConnectionForDetails?.propertyNumber ||
-          p.propertyNumber === selectedConnectionForDetails?.propertyNo
-        )}
       />
     </main>
   );

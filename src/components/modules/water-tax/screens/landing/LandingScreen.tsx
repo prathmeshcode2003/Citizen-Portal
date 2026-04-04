@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   motion,
   useMotionValue,
@@ -37,10 +37,6 @@ import { Input } from '@/components/common/Input';
 // Generated imagery from local filesystem
 const heroImageUrl = "file:///C:/Users/Prathmesh.Dhote/.gemini/antigravity/brain/e32b01ec-a361-4f27-80a0-c134fcb8e26d/panvel_municipal_portal_hero_1774018219897.png";
 
-interface CitizenLandingProps {
-  onNavigateToLogin: () => void;
-  onNavigateToFirstConnection?: () => void;
-}
 
 interface ChatMessage {
   id: string;
@@ -83,10 +79,7 @@ function ImpactCard({ label, value, suffix, icon: Icon, colorClass }: any) {
   );
 }
 
-export function LandingScreen({
-  onNavigateToLogin,
-  onNavigateToFirstConnection,
-}: CitizenLandingProps) {
+export function LandingScreen() {
   const [showTrackDialog, setShowTrackDialog] = useState(false);
   const [trackingId] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);

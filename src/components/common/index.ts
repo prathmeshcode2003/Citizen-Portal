@@ -34,8 +34,8 @@ export {
   SelectValue 
 } from './select';
 export { Drawer } from './Drawer';
-export { Tabs, TabsList, TabsTrigger, TabsContent } from './Tabs';
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './Tooltip';
+export { Tabs, TabList, Tab, TabPanel } from './Tabs';
+export { Tooltip } from './Tooltip';
 export { Avatar, AvatarFallback } from './Avatar';
 export { Label } from './label';
 export { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from './accordion';
@@ -48,6 +48,6 @@ export { SearchInput } from './SearchInput';
 export { SearchSelect } from './SearchSelect';
 export { StatusBadge } from './StatusBadge';
 export { TableHeader } from './TableHeader';
-export { ActionButton, ActionButtons, EditButton, DeleteButton, ViewButton } from './ActionButtons';
+export { IconButton, EditButton, DeleteButton, AddButton, SaveButton, CancelButton, ExportButton, ImportButton } from './ActionButtons';
 export { ValidationMessage } from './ValidationMessage';
 export { ToggleSwitch } from './ToggleSwitch';

@@ -17,17 +17,17 @@ export function PropertySelectScreen({
 
         <div className="mt-6 grid md:grid-cols-2 gap-4">
           {connections.map((c) => (
-            <Card key={c.connectionId} className="border border-gray-200 bg-white">
-              <div className="font-medium text-gray-900">{c.ownerName}</div>
-              <div className="text-sm text-gray-600 mt-1">{c.addressLine}</div>
+            <Card key={c.consumerID} className="border border-gray-200 bg-white">
+              <div className="font-medium text-gray-900">{c.consumerNameEnglish}</div>
+              <div className="text-sm text-gray-600 mt-1">{c.addressEnglish}</div>
 
               <div className="mt-3 text-sm text-gray-700">
-                <div>Consumer No: <span className="font-medium">{c.consumerNo}</span></div>
-                <div>Property No: <span className="font-medium">{c.propertyNo}</span></div>
+                <div>Consumer No: <span className="font-medium">{c.consumerNumber}</span></div>
+                <div>Property No: <span className="font-medium">{c.propertyNumber}</span></div>
               </div>
 
               <form action={selectPropertyAction} className="mt-4">
-                <input type="hidden" name="connectionId" value={c.connectionId} />
+                <input type="hidden" name="connectionId" value={c.consumerID} />
                 <button
                   type="submit"
                   className="w-full px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"

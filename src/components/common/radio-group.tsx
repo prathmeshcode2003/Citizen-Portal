@@ -5,7 +5,19 @@ import { Circle } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 // local string literal type for data-state attribute
 export type RadioState = 'checked' | 'unchecked';
-import { RadioGroupProps, RadioGroupItemProps } from '@/types/common.types';
+export interface RadioGroupProps extends React.HTMLAttributes<HTMLDivElement> {
+    defaultValue?: string;
+    value?: string;
+    onValueChange?: (value: string) => void;
+    disabled?: boolean;
+    name?: string;
+    orientation?: 'horizontal' | 'vertical';
+}
+
+export interface RadioGroupItemProps extends Omit<React.HTMLAttributes<HTMLButtonElement>, 'onChange'> {
+    value: string;
+    disabled?: boolean;
+}
 
 // internal context value shape, not exported publicly
 interface RadioGroupContextValue {

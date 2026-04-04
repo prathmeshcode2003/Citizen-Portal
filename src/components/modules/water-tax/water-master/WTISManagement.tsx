@@ -194,7 +194,7 @@ export default function WTISManagement({
   const { zones, loading: zonesLoading, refreshZones, setZones } = useZones(initialZones);
 
   // Use useWards with initial data to avoid fetch on mount
-  const { wards, loading: wardsLoading, refreshWards, setWards } = useWards(normalizedInitialWards);
+  const { wards, loading: wardsLoading, refreshWards } = useWards(normalizedInitialWards);
 
   useEffect(() => {
     console.log('WTISManagement - zones state:', zones);

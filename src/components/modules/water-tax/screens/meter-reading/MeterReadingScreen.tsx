@@ -21,13 +21,11 @@ import { toast } from "sonner";
 import { searchConsumer } from "@/services/waterConsumerService";
 import {
   analyzeMeterReading,
-  confirmMeterReading,
 } from "@/services/meterReadingOcr.service";
 
 import { 
   getMeterReadingHistoryAction, 
-  submitMeterReadingAction,
-  refreshConnectionsAction
+  submitMeterReadingAction
 } from "@/app/[locale]/water-tax/actions";
 import { 
   formatMeterReadingForDisplay,
@@ -38,10 +36,8 @@ import {
 import { MeterReadingMobileView } from "./MeterReadingMobileView";
 
 interface MeterReadingScreenProps {
-  onNavigate: (screen: string) => void;
   user?: any;
   initialConnections?: any[];
-  initialReadingHistory?: any[];
 }
 
 interface Connection {
@@ -80,19 +76,15 @@ interface Connection {
 }
 
 export function MeterReadingScreen({
-  onNavigate,
   user,
   initialConnections,
-  initialReadingHistory,
 }: MeterReadingScreenProps) {
   // API Integration - Fetch user's connections from backend
   const [availableConnections, setAvailableConnections] = useState<Connection[]>([]);
   const [isLoadingConnections, setIsLoadingConnections] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   // OCR states
-  const [ocrLogId, setOcrLogId] = useState<number | null>(null);
-  const [ocrWarnings, setOcrWarnings] = useState<string[]>([]);
-  const [ocrMode, setOcrMode] = useState(false);
+
 
   const [selectedConnectionId, setSelectedConnectionId] = useState<string>("");
   const [selectedConnection, setSelectedConnection] = useState<Connection | null>(null);
@@ -103,7 +95,7 @@ export function MeterReadingScreen({
   const [currentReading, setCurrentReading] = useState("");
   const [meterPhoto, setMeterPhoto] = useState<string | null>(null);
   const [uploadedDocument, setUploadedDocument] = useState<File | null>(null);
-  const [tapSize, setTapSize] = useState("");
+
   const [showMeterImageDialog, setShowMeterImageDialog] = useState(false);
   const [showAddReadingDrawer, setShowAddReadingDrawer] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,21 +106,13 @@ export function MeterReadingScreen({
   const [submittedReadingValue, setSubmittedReadingValue] = useState<string>("");
 
   // OCR Validation States (dialogs are present; you can wire them as needed)
-  const [showImageQualityDialog, setShowImageQualityDialog] = useState(false);
-  const [imageQualityChecks, setImageQualityChecks] = useState({
-    brightness: 0,
-    blur: 0,
-    meterDetected: false,
-    digitsDetected: false,
-    confidence: 0,
-  });
+
 
   const [showOcrResultDialog, setShowOcrResultDialog] = useState(false);
   const [ocrDetectedReading, setOcrDetectedReading] = useState("");
   const [ocrConfidence, setOcrConfidence] = useState(0);
   const [showLowConfidenceDialog, setShowLowConfidenceDialog] = useState(false);
-  const [showInvalidImageDialog, setShowInvalidImageDialog] = useState(false);
-  const [invalidImageReason, setInvalidImageReason] = useState("");
+
 
 
   // Reading history state
@@ -138,11 +122,11 @@ export function MeterReadingScreen({
   const [actualPreviousReadingDate, setActualPreviousReadingDate] = useState<string>("");
   const [connectionRate, setConnectionRate] = useState<number>(8);
   const [isLoadingReadings, setIsLoadingReadings] = useState(false);
-  const [readingError, setReadingError] = useState<string | null>(null);
+
   const [isRefreshingReadings, setIsRefreshingReadings] = useState(false);
 
   // IMPORTANT: keep this mapping or replace with your actual tariff logic
-  const getRateByConnectionType = (type: string): number => {
+  const getRateByConnectionType = (): number => {
     // You can map by type/category if needed.
     // For now: use the dynamic state value (already being set elsewhere).
     return connectionRate;
@@ -153,7 +137,6 @@ export function MeterReadingScreen({
     const loadConnections = async () => {
       try {
         setIsLoadingConnections(true);
-        setConnectionError(null);
 
         let connections: Connection[] = [];
 
@@ -265,7 +248,6 @@ export function MeterReadingScreen({
 
     try {
       if (showLoading) setIsLoadingReadings(true);
-      setReadingError(null);
 
       // Fetch meter readings using Server Action
       console.log('📡 [Server Action] Fetching readings for ConsumerID:', selectedConnection.consumerID);
@@ -301,7 +283,7 @@ export function MeterReadingScreen({
       }
 
       // Set connection-specific rate
-      const rate = getRateByConnectionType(selectedConnection.connectionCategoryName);
+      const rate = getRateByConnectionType();
       setConnectionRate(rate);
 
       // Format readings for display
@@ -363,10 +345,9 @@ export function MeterReadingScreen({
       setCurrentReading("");
       setMeterPhoto(null);
       setUploadedDocument(null);
-      setTapSize(connection.meterSize || "15mm");
 
       // Set connection rate
-      const rate = getRateByConnectionType(connection.connectionCategoryName);
+      const rate = getRateByConnectionType();
       setConnectionRate(rate);
       console.log("💰 Connection rate set to:", rate);
 
@@ -426,7 +407,6 @@ export function MeterReadingScreen({
         // Update states to trigger dialogs
         setOcrDetectedReading(String(ocrData.detectedReading || ""));
         setOcrConfidence(ocrData.confidence || 0);
-        setOcrWarnings(ocrData.warnings || []);
 
         if (ocrData.requiresManualReview || (ocrData.confidence || 0) < 80) {
           setShowLowConfidenceDialog(true);
@@ -463,18 +443,9 @@ export function MeterReadingScreen({
     setUploadedDocument(null);
     setOcrDetectedReading("");
     setOcrConfidence(0);
-    setOcrLogId(null);
-    setOcrWarnings([]);
-    setOcrMode(false);
     toast.warning("Capture again");
   };
 
-  const handleRetryCapture = () => {
-
-    setMeterPhoto(null);
-    setUploadedDocument(null);
-    fileInputRef.current?.click();
-  };
 
   const calculateConsumption = () => {
     if (!currentReading) return 0;
@@ -488,7 +459,7 @@ export function MeterReadingScreen({
     const consumption = calculateConsumption();
     if (consumption < 0) return 0;
     const rate = selectedConnection
-      ? getRateByConnectionType(selectedConnection.connectionCategoryName)
+      ? getRateByConnectionType()
       : connectionRate;
     return consumption * rate;
   };
@@ -1289,146 +1260,7 @@ export function MeterReadingScreen({
           </div>
         )}
 
-        {/* Image Quality Check Dialog */}
-        {showImageQualityDialog && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="w-full max-w-md mx-4"
-            >
-              <Card className="bg-white shadow-2xl border-0 p-6">
-                <div className="text-center">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                    className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4"
-                  >
-                    <Sparkles className="w-8 h-8 text-blue-600" />
-                  </motion.div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Analyzing Image Quality</h3>
-                  <p className="text-sm text-gray-600 mb-6">
-                    Checking image for optimal meter reading detection
-                  </p>
 
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-700">Brightness</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${imageQualityChecks.brightness}%` }}
-                            className={`h-full ${imageQualityChecks.brightness > 50
-                              ? "bg-green-500"
-                              : imageQualityChecks.brightness > 30
-                                ? "bg-yellow-500"
-                                : "bg-red-500"
-                              }`}
-                          />
-                        </div>
-                        <span className="text-sm font-semibold text-gray-900 w-8">
-                          {imageQualityChecks.brightness}%
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-700">Image Clarity</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${100 - imageQualityChecks.blur}%` }}
-                            className={`h-full ${imageQualityChecks.blur < 30
-                              ? "bg-green-500"
-                              : imageQualityChecks.blur < 50
-                                ? "bg-yellow-500"
-                                : "bg-red-500"
-                              }`}
-                          />
-                        </div>
-                        <span className="text-sm font-semibold text-gray-900 w-8">
-                          {100 - imageQualityChecks.blur}%
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-700">Meter Detected</span>
-                      <span
-                        className={`text-sm font-semibold ${imageQualityChecks.meterDetected ? "text-green-600" : "text-red-600"
-                          }`}
-                      >
-                        {imageQualityChecks.meterDetected ? "✓ Yes" : "✗ No"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-700">Digits Visible</span>
-                      <span
-                        className={`text-sm font-semibold ${imageQualityChecks.digitsDetected ? "text-green-600" : "text-red-600"
-                          }`}
-                      >
-                        {imageQualityChecks.digitsDetected ? "✓ Clear" : "✗ Unclear"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          </div>
-        )}
-
-        {/* Invalid Image Dialog */}
-        {showInvalidImageDialog && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="w-full max-w-md mx-4"
-            >
-              <Card className="bg-white shadow-2xl border-0 p-6">
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-                    <X className="w-8 h-8 text-red-600" />
-                  </div>
-                  <h3 className="text-xl font-bold text-red-600 mb-2">Image Quality Issue</h3>
-                  <p className="text-sm text-gray-600 mb-6">{invalidImageReason}</p>
-
-                  <div className="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4 mb-6">
-                    <h4 className="text-sm font-bold text-gray-900 mb-2">📸 Tips for Better Detection:</h4>
-                    <ul className="text-xs text-gray-700 space-y-1 text-left">
-                      <li>• Ensure good lighting on the meter</li>
-                      <li>• Hold camera steady to avoid blur</li>
-                      <li>• Capture meter display clearly</li>
-                      <li>• Avoid shadows and reflections</li>
-                      <li>• Keep camera parallel to meter face</li>
-                      <li>• Ensure all digits are visible</li>
-                    </ul>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      onClick={handleRetryCapture}
-                      className="bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white h-11"
-                    >
-                      <Camera className="w-5 h-5 mr-2" />
-                      Retry Capture
-                    </Button>
-                    <Button
-                      onClick={() => setShowInvalidImageDialog(false)}
-                      variant="secondary"
-                      className="border-2 border-gray-300 text-gray-700 hover:bg-gray-100 h-11"
-                    >
-                      Enter Manually
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          </div>
-        )}
 
         {/* OCR Result Dialog - High Confidence */}
         {showOcrResultDialog && (
